@@ -1,0 +1,7 @@
+{
+	"mfi_http": {
+		"service": "_http._tcp.local",
+		"port": 80,
+		"txt": [ "path=/", "product=mFi Power (OpenWrt GPL)" ]
+	}
+}

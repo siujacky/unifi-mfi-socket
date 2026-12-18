@@ -12,6 +12,12 @@
 4. **`release/` (F6).** Done: it holds the final build; the old set is in `backup/release-12h02/` if you want it back.
 5. **Two tools on one tree (F4).** Put the project under git and let only one session build and flash.
 
+## Wi-Fi must be entered once more
+
+The Wi-Fi saved on 2026-12-18 was tested (connected, stable, setup network off) and then lost by the faulty
+"keep settings" install (F7, now fixed). No backup contains it, and this audit does not type passwords.
+Enter it again in the Network tab; it will now survive installs.
+
 ## Needs a look in UniFi (third round)
 
 - **Power cycle on internet loss through UniFi.** Mark an outlet for it in UniFi, then set the Ping Watchdog host
@@ -32,7 +38,7 @@
 |---|---|---|
 | A4 | Watchdog resets a few minutes after boot on the 13:30 build. | See below. |
 | A5 | No root password, no web login. | The page now warns on every tab; the password itself must be set by the owner. |
-| E4 | New DHCP address after an install. | The router decides the address; reserve one for MAC `44:d9:e7:dc:0a:3f`. |
+| E4 | New DHCP address after an install. | Fixed (asks for its last address, and is reachable as `mfi-dc0a3f.local`). A reservation on the router is still the surest. |
 | C4 | Outlet names limited to plain ASCII. | The name travels through shell and UCI; widening it safely is a separate job. |
 | E2 | LAN and Wi-Fi client in the same subnet. | Network design of `mfi-netmgr`, by the other tool. |
 | F4 | Two tools on one tree. | Version control now exists (two repositories, see `01-PROBLEMS.md`); letting only one session build and flash is up to the owner. |

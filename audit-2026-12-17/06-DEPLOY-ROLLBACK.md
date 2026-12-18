@@ -3,11 +3,12 @@
 ## State of the strip now
 
 - Address `192.168.14.177` (by DHCP on the cable; it was `.166` / `.167` before the flash).
-- Firmware: `firmware/...sysupgrade.bin` (the final build), installed through the web API at 18:06 after a factory
-  reset. Nothing is copied on top any more; the seven programs match `pinned.md5`.
-- Address: `192.168.14.178` since that install (DHCP gave a new one; it was `.177` before, `.166` at the start).
-- Settings: restored from `backup/strip-before-reset-tests.tar.gz`: UniFi agent on, model `USPPDUP`, adopted,
-  watchdog off, no Wi-Fi, no root password. All eight outlets on (they stayed on through every restart).
+- Firmware: `firmware/...sysupgrade.bin` (build of 2026-12-18 10:42), installed through the web API with settings kept.
+- Address: `192.168.14.165`, and by name `http://mfi-dc0a3f.local/`.
+- Settings: from `backup/strip-before-reset-tests.tar.gz`: UniFi agent on, `USPPDUP`, adopted, watchdog off,
+  no root password. **No Wi-Fi saved** (see `05-NOT-FIXED-NOT-TESTED.md`). All eight outlets on.
+- Images built before 2026-12-18 10:42 (including `firmware/as-flashed-15h14/` and `backup/release-12h02/`) lose all
+  settings on a "keep settings" install. Do not use them for upgrades.
 
 ## Full flash (erases settings)
 

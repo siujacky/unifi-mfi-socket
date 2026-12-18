@@ -46,6 +46,19 @@ Two ways to restart an outlet when the internet is lost:
 2. **UniFi**: the strip reports `internet: false`; the controller is expected to answer with `relayctl` for the
    outlets marked for it. The strip's half is tested; the controller's half is not.
 
+## Fourth round (2026-12-18)
+
+| File | What changed | Problems |
+|---|---|---|
+| `target/linux/ath79/image/common-ubnt.mk` | jffs2 marker on the 4 kB boundary for all mFi images, so "keep settings" works. | F7 |
+| `mfi-tools/files/index.html` | Forms keep what the user types; password hint; drop-down colours. | C9, C10 |
+| `mfi-tools/files/mfi-api.cgi` | `has_key` in the network status. | C9 |
+| `mfi-tools/files/95-mfi-netmgr.hotplug` | Remembers the LAN address and asks the DHCP server for it again. | E4 |
+| `mfi-tools/files/99-mfi-defaults`, `mfi-umdns.json`, `Makefile` | Unique name `mfi-<last 6 of MAC>` (only if still "OpenWrt"), mDNS on LAN and Wi-Fi with an `_http._tcp` service. | E4 |
+
+SNMP was considered for discovery and left out: mDNS is what printers use for name lookup, needs about 30 kB,
+and works from any PC or phone without a tool.
+
 ## Behaviour after the fixes
 
 - `GET` status: answered from RAM in about 40 ms, no hardware access.

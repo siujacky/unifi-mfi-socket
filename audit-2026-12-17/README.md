@@ -5,7 +5,7 @@ device, an mFi mPower Pro US 8-port. Reviewed as a third party; everything was t
 
 ## Result in one page
 
-- **52 problems written up** (`01-PROBLEMS.md`). All API and web page problems found are fixed and verified on
+- **55 problems written up** (`01-PROBLEMS.md`). All API and web page problems found are fixed and verified on
   the device, except two stated limits (ASCII-only outlet names, 3 parallel requests).
 - **Hardware polling is now separate from API reads**: one daemon owns the hardware and publishes a
   key-value store in RAM; everything else reads that store (`03-KV-ARCHITECTURE.md`).
@@ -13,8 +13,8 @@ device, an mFi mPower Pro US 8-port. Reviewed as a third party; everything was t
   controller. Web page: checked in Chrome; the three small notes from the first pass are fixed too
   (`04-TEST-RESULTS.md`).
 - **Address.** The request named `192.168.14.166`; that is where the audit started. The TFTP flash erased the
-  settings, and the strip has answered at `192.168.14.177` (DHCP) until the final install through the web page; it is at `192.168.14.178` now. Same device, same MAC.
-- **The strip runs the final image** (installed through the web page after a factory reset) at `192.168.14.178`, and the real UniFi controller
+  settings, and the strip has answered at `192.168.14.177` (DHCP) until the final install through the web page; it is at `192.168.14.165` now, and reachable by name as `http://mfi-dc0a3f.local/`. Same device, same MAC.
+- **The strip runs the final image** (installed through the web page after a factory reset) at `192.168.14.165`, and the real UniFi controller
   has adopted it as a metered "USP PDU Pro".
 - **Still open** (`05-NOT-FIXED-NOT-TESTED.md`):
   1. Whether the UniFi page actually shows power per outlet: the owner has to look.

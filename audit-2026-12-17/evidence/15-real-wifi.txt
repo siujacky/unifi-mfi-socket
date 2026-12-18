@@ -1,0 +1,50 @@
+Real Wi-Fi tests, 2026-12-18 09:56:11, strip at 192.168.14.178 (LAN cable in). The owner saved the Wi-Fi in the page; the passphrase is not recorded here.
+settings: mode=sta ssid=1TakePass enc=psk2 network=wwan setup-ap=none
+link: phy0-sta0 ESSID: "1TakePass"; Mode: Client Channel: 6 (2.437 GHz) HT Mode: HT20; Signal: -66 dBm Noise: -95 dBm; Bit Rate: 72.2 MBit/s; Type: nl80211 HW Mode(s): 802.11n/g/b;
+addresses:
+  br-lan 192.168.14.178/24
+  phy0-sta0 192.168.14.158/24
+routes:
+  default via 192.168.14.1 dev br-lan  src 192.168.14.178  metric 10 
+  default via 192.168.14.1 dev phy0-sta0  src 192.168.14.158  metric 20 
+  192.168.14.0/24 dev br-lan scope link  metric 10 
+  192.168.14.0/24 dev phy0-sta0 scope link  metric 20 
+open/AP interfaces: 0
+uptime 56486 s load 4.05 1.31 0.61 free 4164 kB watchdog-reset lines 0 pids mfid/agent/netmgr 3
+relays 11111111 agent "adopted":true "last_http_rc":200 
+
+LAN and Wi-Fi in the same subnet (E2):
+  192.168.14.178: ping 0% packet loss, API 200 in 0.134130s, MAC seen lladdr 44:d9:e7:dc:0a:3f
+  192.168.14.158: ping 0% packet loss, API 200 in 0.033766s, MAC seen lladdr 44:d9:e7:dd:0a:3f
+  strip: arp_ignore=1 arp_filter=0; outgoing route to 1.1.1.1: 1.1.1.1 via 192.168.14.1 dev br-lan  src 192.168.14.178 
+  ping 1.1.1.1: 0% packet loss
+
+Restart with a real Wi-Fi saved (the old reset loop). First restart 09:56: back after about 100 s with a NEW LAN address
+(.178 -> .165, problem E4), Wi-Fi reconnected at .158 after 2.5 min, no watchdog reset at 308 s.
+Second restart 10:08 with the address fix installed: same LAN address 192.168.14.165 (udhcpc 'select for 192.168.14.165'). Watch:
+  up 108s load 5.32 free 7504kB wifi  open-AP 0 watchdog-resets 0 relays 11111111
+  +509s unreachable
+  up 169s load 2.37 free 7804kB wifi 192.168.14.158/24 open-AP 0 watchdog-resets 0 relays 11111111
+  +567s unreachable
+  up 230s load 1.05 free 7604kB wifi 192.168.14.158/24 open-AP 0 watchdog-resets 0 relays 11111111
+ssh: connect to host 192.168.14.178 port 22: No route to host
+  API via Wi-Fi address: 200
+  up 290s load 0.62 free 7488kB wifi 192.168.14.158/24 open-AP 0 watchdog-resets 0 relays 11111111
+  up 351s load 0.70 free 7704kB wifi 192.168.14.158/24 open-AP 0 watchdog-resets 0 relays 11111111
+  up 411s load 0.54 free 7568kB wifi 192.168.14.158/24 open-AP 0 watchdog-resets 0 relays 11111111
+  up 471s load 0.44 free 7872kB wifi 192.168.14.158/24 open-AP 0 watchdog-resets 0 relays 11111111
+  up 532s load 0.35 free 7468kB wifi 192.168.14.158/24 open-AP 0 watchdog-resets 0 relays 11111111
+  end: agent "adopted":true "last_http_rc":200  pids mfid/agent/netmgr 3 setup-ap=none
+  API via the Wi-Fi address: HTTP 200
+
+Network page, Wi-Fi form (owner's report: "cannot save the wifi password / wifi setting"), checked in Chrome:
+  cause 1: opening the tab starts a status call of about 2 s; its answer overwrote SSID, security and password typed meanwhile
+  cause 2: after a good save the password box is emptied with only dots as a hint, which reads as "not saved"
+  [PASS] SSID typed and security chosen while the status loads are kept; the live status lines still update
+  [PASS] password box says "Saved (leave blank to keep it)" when a password is stored (API field has_key)
+  [PASS] Save with the box left blank: "Wi-Fi saved! Radio reloading...", 22 s later badge Connected, same address
+Drop-down lists (owner's report: white text on white), dark theme:
+  cause: no colour scheme declared, so the browser drew its white list with the page's light text
+  [PASS] option text rgb(245,245,247) on rgb(28,28,30); colour scheme "light dark"; 22 lists use the one rule
+NOTE: the saved Wi-Fi was lost again at 10:22 by the faulty "keep settings" install (see 13-remaining-page-functions.txt).
+      The owner has to enter it once more; the install fault itself is fixed and proven.

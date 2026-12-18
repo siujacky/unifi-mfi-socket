@@ -95,3 +95,42 @@ Host key verification failed.
   agent: "adopted":true "last_http_rc":200 "last_error":"" ;  [MCA] internet reachable (ping 1.1.1.1)
   /etc/mfi: energy mcalite.state outlet_defaults.conf outlet_names.conf outlet_state.dat ; names: 8=Outlet 8 ; pids mfid/agent/netmgr: 3; watchdog-reset lines: 0; load 1.45 0.83 0.33
   programs still == final image
+
+Second install through the web API, settings kept, 2026-12-18 10:22:16: image with the Wi-Fi form, dropdown, address and mDNS changes
+  upload -> {"ok":true,"valid":true,"size":5701900,"sha256":"27749bdb3dc...
+  flash  -> {"ok":true,"flashing":true,"keep":true,"sha256":"27749bdb3dc...
+  back, but the router gave the LAN side 192.168.14.178 again (asked for .165, see the log lines below)
+
+Finding the strip by name (mDNS), 10:30:13:
+  avahi-resolve -4 mfi-dc0a3f.local -> mfi-dc0a3f.local 192.168.14.178
+  browse _http._tcp: 
+  page by name: HTTP 200 ; API by name: HTTP 200
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the RSA key sent by the remote host is
+SHA256:SwTsDrfbteHNwFXj+MVcwrbe6xk6EL5ntrgr/mLPz2A.
+Please contact your system administrator.
+Add correct host key in /tmp/claude-1000/s/303473484656/scratchpad/kh_fl to get rid of this message.
+Offending RSA key in /tmp/claude-1000/s/303473484656/scratchpad/kh_fl:1
+Host key for 192.168.14.177 has changed and you have requested strict checking.
+Host key verification failed.
+
+BUG FOUND: the install at 10:22 with 'keep settings' came back with DEFAULT settings (UniFi off, Wi-Fi gone, new SSH key).
+Cause: flash has 4 kB erase blocks, image put the jffs2 marker on a 64 kB boundary (0x570000) while rootfs_data starts at 0x566000.
+Fix: marker on the 4 kB boundary (markers now at 0x566000, 0x568000, 0x570000). Settings were restored from the backup, then:
+
+Install of the fixed image with keep settings, 10:49:34
+  before: ssh key = backup key; unifi=1/USPPDUP adopted-state-file=1 names=8=Outlet 8  hostname=OpenWrt
+  upload -> {"ok":true,"valid":true,"size":5701900,"...
+  flash  -> {"ok":true,"flashing":true,"keep":true,"sha256":"6...
+  back at 192.168.14.165
+  after: SSH key unchanged (old record accepted); keep-test file: MISSING; unifi=1/USPPDUP; agent "adopted":true "last_http_rc":200 
+  names=8=Outlet 8  hostname=mfi-dc0a3f (stock name replaced by the unique one) umdns=1 relays=11111111 uptime=160s wdt=0
+  boot log: mount_root: switching to jffs2 overlay;overlayfs: upper fs does not support tmpfile.; el: [   38.164517] mount_root: overlay filesystem has not been fully initialized yet;el: [   38.173377] mount_root: switching to jffs2 overlay;
+  lan 192.168.14.165/24 (asked for 0x32:c0a80ea5)
+  programs == final build (6 files)
+  by name: mfi-dc0a3f.local 192.168.14.165 ; page HTTP 200 ; announced services: mfi-dc0a3f;192.168.14.165;80 

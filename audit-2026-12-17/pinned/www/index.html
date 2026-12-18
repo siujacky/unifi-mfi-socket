@@ -220,6 +220,10 @@
     outline: none;
   }
   .field input:focus, .field select:focus { border-color: var(--blue); }
+  /* Drop-down lists: the opened list is drawn by the browser. Without these two rules a dark theme gets the
+     browser's white list with the page's light text on it (white on white). */
+  :root { color-scheme: light dark; }
+  select option, select optgroup { background-color: var(--surface); color: var(--text); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 0.5px solid var(--sep); }
   .row:last-child { border-bottom: 0; }
   .row-k { font-size: 0.82rem; color: var(--text-2); }
@@ -1075,26 +1079,34 @@ function updateSetupBanner(d) {
     b.style.display = 'none';
   }
 }
+// The status call takes a couple of seconds. Never let its answer overwrite what the user is typing:
+// a form is filled from the device only while the user has not touched it since the last load or save.
+let gLanDirty = false, gWifiDirty = false;
 async function loadNet() {
   try {
     const d = await apiGet('?net=status');
     updateSetupBanner(d);
     const l = d.lan || {}, w = d.wifi || {};
+    if (!gLanDirty) {
     $('lanProto').value = l.proto === 'dhcp' ? 'dhcp' : 'static';
     $('lanIp').value = l.ipaddr || '';
     $('lanMask').value = l.netmask || '255.255.255.0';
     $('lanGw').value = l.gateway || '';
     $('lanDns').value = l.dns || '';
+    }
     $('lanLiveIp').textContent = l.live_ip || (l.proto === 'static' ? l.ipaddr : '--');
     $('lanLiveMac').textContent = `${l.mac||'--'} · ${l.link||'--'}`;
     $('lanBadge').textContent = d.setup_mode ? 'Fallback 10.10.10.10' : (l.link && l.link !== 'down' ? 'Link Up' : 'Unplugged');
     toggleLanFields();
 
+    if (!gWifiDirty) {
     $('wfDisabled').value = w.disabled ? '1' : '0';
     $('wfSsid').value = w.ssid || '';
     setSelect('wfEnc', w.encryption || 'psk2');
     $('wfCountry').value = w.country || 'US';
     $('wfKey').value = '';
+    }
+    $('wfKey').placeholder = w.has_key ? 'Saved (leave blank to keep it)' : 'Wi-Fi password';
     $('wifiBadge').textContent = d.setup_mode ? 'Setup AP Active' : (w.connected ? 'Connected' : (w.disabled ? 'Disabled' : 'Disconnected'));
     $('wifiLiveStatus').textContent = d.setup_mode ? `Broadcasting ${d.setup_ssid || 'mFi-Setup'}` : (w.connected ? `${w.ssid} (${w.bssid})` : 'Not associated');
     $('wifiLiveIp').textContent = `${w.live_ip||'--'} / ${w.mac||'--'}`;
@@ -1126,6 +1138,7 @@ async function scanWifi() {
   btn.disabled = false; btn.textContent = 'Scan Nearby Wi-Fi';
 }
 function pickWifi(ssid, enc) {
+  gWifiDirty = true;
   $('wfSsid').value = ssid;
   const e = (enc || '').toLowerCase();
   $('wfEnc').value = e.includes('none') ? 'none' : (e.includes('wpa3') ? 'sae-mixed' : 'psk2');
@@ -1143,8 +1156,10 @@ async function saveWifi() {
     });
     const d = await apiPost('?wifi_save=1', body, 'application/x-www-form-urlencoded');
     if (d.error) return toast(d.error);
+    gWifiDirty = false;
     toast('Wi-Fi saved! Radio reloading...');
     setTimeout(loadNet, 4000);
+    setTimeout(loadNet, 15000);   // the connection needs a while: show the result without a manual reload
   } catch (e) { toast('Wi-Fi save failed: ' + e.message); }
 }
 async function saveLan() {
@@ -1158,6 +1173,7 @@ async function saveLan() {
     });
     const d = await apiPost('?lan_save=1', body, 'application/x-www-form-urlencoded');
     if (d.error) return toast(d.error);
+    gLanDirty = false;
     toast('LAN settings saved! Network reloading...');
     setTimeout(loadNet, 3500);
   } catch (e) { toast('LAN save failed: ' + e.message); }
@@ -1369,6 +1385,17 @@ async function cancelFw() {
     }
   } catch (e) {}
 })();
+
+document.addEventListener('input', e => {
+  const id = e.target && e.target.id || '';
+  if (/^wf/.test(id)) gWifiDirty = true;
+  if (/^lan(Proto|Ip|Mask|Gw|Dns)$/.test(id)) gLanDirty = true;
+});
+document.addEventListener('change', e => {
+  const id = e.target && e.target.id || '';
+  if (/^wf/.test(id)) gWifiDirty = true;
+  if (/^lan(Proto|Ip|Mask|Gw|Dns)$/.test(id)) gLanDirty = true;
+});
 
 // Sequential Init (prevents watchdog outlet selector race; auto-opens Network tab in Setup Mode)
 (async () => {

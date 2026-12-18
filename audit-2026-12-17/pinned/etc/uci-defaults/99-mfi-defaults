@@ -1,0 +1,95 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# First-boot defaults for Ubiquiti mFi OpenWrt GPL firmware:
+#  - Idempotent across sysupgrade (mfi.general.net_provisioned=1 guards user LAN/Wi-Fi settings)
+#  - LAN defaults to DHCP (metric 10), WWAN defaults to DHCP (metric 20) — zero 192.168.1.1 collisions
+#  - Disable rogue DHCPv4 / DHCPv6 / IPv6 RA on br-lan
+#  - Firewall defaults: input=ACCEPT (allows management & isolated Setup AP), forward=REJECT (zero L3 bridging)
+#  - uhttpd captive-portal error_page -> /cgi-bin/mfi-portal (active only in AP Setup Mode)
+
+FIRST_PROVISION=0
+if [ "$(uci -q get mfi.general.net_provisioned 2>/dev/null || echo 0)" != "1" ]; then
+	FIRST_PROVISION=1
+fi
+
+# 1. One-time first-boot network & wireless provisioning (never clobber user settings on sysupgrade!)
+if [ "$FIRST_PROVISION" -eq 1 ]; then
+	if uci -q get network.lan >/dev/null 2>&1; then
+		uci -q set network.lan.proto='dhcp'
+		uci -q set network.lan.metric='10'
+		uci -q delete network.lan.ipaddr
+		uci -q delete network.lan.netmask
+		uci -q delete network.lan.gateway
+		uci -q delete network.lan.dns
+		uci -q delete network.lan.ip6assign
+	fi
+	uci -q delete network.lan_static
+	uci -q set network.wwan=interface
+	uci -q set network.wwan.proto='dhcp'
+	uci -q set network.wwan.metric='20'
+	uci -q commit network
+
+	if uci -q get dhcp.lan >/dev/null 2>&1; then
+		uci -q set dhcp.lan.ignore='1'
+		uci -q set dhcp.lan.dhcpv4='disabled'
+		uci -q set dhcp.lan.dhcpv6='disabled'
+		uci -q set dhcp.lan.ra='disabled'
+		uci -q set dhcp.lan.ndp='disabled'
+		uci -q delete dhcp.lan.ra_flags
+		uci -q commit dhcp
+	fi
+
+	if uci -q get wireless.radio0 >/dev/null 2>&1; then
+		uci -q set wireless.radio0.disabled='0'
+		[ -z "$(uci -q get wireless.radio0.country 2>/dev/null || true)" ] && uci -q set wireless.radio0.country='US'
+		if [ "$(uci -q get wireless.default_radio0.mode 2>/dev/null || true)" = "ap" ] && \
+		   [ "$(uci -q get wireless.default_radio0.ssid 2>/dev/null || true)" = "OpenWrt" ]; then
+			uci -q set wireless.default_radio0.disabled='1'
+		fi
+		uci -q commit wireless
+	fi
+
+	uci -q set mfi.general=mfi
+	uci -q set mfi.general.net_provisioned='1'
+	uci -q commit mfi
+fi
+
+# 2. Safe additive firewall & captive-portal wiring (idempotent on upgrades too)
+if uci -q get firewall.@defaults[0] >/dev/null 2>&1; then
+	uci -q set firewall.@defaults[0].input='ACCEPT'
+	uci -q set firewall.@defaults[0].forward='REJECT'
+	uci -q del_list firewall.@zone[0].network='lan_static'
+	uci -q del_list firewall.@zone[0].network='wwan'
+	uci -q add_list firewall.@zone[0].network='wwan'
+	uci -q commit firewall
+fi
+
+if uci -q get uhttpd.main >/dev/null 2>&1; then
+	uci -q set uhttpd.main.error_page='/cgi-bin/mfi-portal'
+	# Disable rfc1918_filter so captive-portal probes (Host: captive.apple.com / gstatic.com)
+	# never block uhttpd's event loop on getaddrinfo() while offline in AP Setup Mode.
+	uci -q set uhttpd.main.rfc1918_filter='0'
+	# uhttpd runs CGI only below /cgi-bin, so the legacy mFi path needs an alias
+	uci -q del_list uhttpd.main.alias='/mfi/sensors.cgi=/cgi-bin/mfi-api'
+	uci -q add_list uhttpd.main.alias='/mfi/sensors.cgi=/cgi-bin/mfi-api'
+	uci -q commit uhttpd
+fi
+
+# Find the strip without knowing its address: a unique name and mDNS announcement (as printers do).
+# The name appears in the router's client list and as http://<name>.local/ ; a name the owner set is kept.
+if [ "$(uci -q get system.@system[0].hostname)" = "OpenWrt" ]; then
+	MFI_MAC="$(cat /sys/class/net/eth0/address 2>/dev/null | tr -d ':' | cut -c7-12)"
+	if [ -n "$MFI_MAC" ]; then
+		uci -q set system.@system[0].hostname="mfi-$MFI_MAC"
+		uci -q commit system
+		echo "mfi-$MFI_MAC" > /proc/sys/kernel/hostname
+	fi
+fi
+if uci -q get umdns.@umdns[0] >/dev/null 2>&1; then
+	uci -q delete umdns.@umdns[0].network
+	uci -q add_list umdns.@umdns[0].network='lan'
+	uci -q add_list umdns.@umdns[0].network='wwan'
+	uci -q commit umdns
+fi
+
+exit 0

@@ -549,7 +549,8 @@ emit_net_status() {
 		"$(json_esc "$lan_proto")" "$(json_esc "$lan_ip")" "$(json_esc "$lan_mask")" \
 		"$(json_esc "$lan_gw")" "$(json_esc "$lan_dns")" "$(json_esc "$lan_mac")" \
 		"$(json_esc "$lan_live_ip")" "$(json_esc "$lan_link")"
-	printf '"wifi":{"disabled":%s,"ssid":"%s","encryption":"%s","country":"%s","mode":"%s","iface":"%s","mac":"%s","live_ip":"%s","connected":%s,"bssid":"%s","signal":"%s","channel":"%s"}}\n' \
+	printf '"wifi":{"has_key":%s,"disabled":%s,"ssid":"%s","encryption":"%s","country":"%s","mode":"%s","iface":"%s","mac":"%s","live_ip":"%s","connected":%s,"bssid":"%s","signal":"%s","channel":"%s"}}\n' \
+		"$([ "$w_mode" = "sta" ] && [ -n "$(uci -q get "wireless.${wsec}.key")" ] && echo true || echo false)" \
 		"$([ "$w_dis" = "1" ] && echo true || echo false)" \
 		"$(json_esc "$w_ssid")" "$(json_esc "$w_enc")" "$(json_esc "$w_cc")" \
 		"$(json_esc "$w_mode")" "$(json_esc "$w_dev")" "$(json_esc "$w_mac")" \

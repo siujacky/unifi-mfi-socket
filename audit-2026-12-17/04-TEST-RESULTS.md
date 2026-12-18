@@ -21,6 +21,9 @@ in the automatic tests.
 | Factory reset | not tested | settings back to defaults in 131 s, outlets stayed on, no watchdog reset | `13-remaining-page-functions.txt` |
 | Real firmware install through the web page's API | not tested | final image installed, programs match, outlets stayed on | `13-remaining-page-functions.txt` |
 | Restore of a real backup | not tested | settings, SSH key and UniFi adoption back; controller answers 200 | `13-remaining-page-functions.txt` |
+| Real Wi-Fi: connect, setup network off, both addresses reachable, 9 min stable after a restart | not tested | all as expected, no watchdog reset | `15-real-wifi.txt` |
+| Install with keep settings | lost everything (F7) | SSH key, adoption, names kept; same address | `13-remaining-page-functions.txt` |
+| Find the strip by name | not possible | `mfi-dc0a3f.local` resolves, page opens, HTTP service announced | `13-remaining-page-functions.txt` |
 | Locate, LED, brightness, night mode, restart, forget | partly | all pass against the test controller | `12-internet-loss-and-unifi-actions.txt` |
 | Payload shape for both models (PC) | - | passed | `tests/test_unifi_payload.c` |
 | Web page in Chrome | not run | 14 checks passed; second round 12 of 12 on the dialogs, plus reboot and page-reload checks | `08-web-ui-chrome.txt` |

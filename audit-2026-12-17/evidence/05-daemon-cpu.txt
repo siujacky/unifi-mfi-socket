@@ -1,0 +1,1 @@
+mfid ticks/20s: 14 (was 17)

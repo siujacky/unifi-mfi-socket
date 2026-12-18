@@ -1,0 +1,371 @@
+13:36:15 192.168.14.167 up
+ 21:34:48 up 1 min,  load average: 5.88, 1.74, 0.60
+Ubiquiti mFi mPower Pro (US 8-Port)
+DISTRIB_REVISION='r33311-981c978eff'
+-rwxr-xr-x    1 root     root         20410 2026-12-17 19:25:13 +0000 /rom/usr/sbin/mfi-netmgr
+078926ca36c2617e1f7cc3b43acbf51c  usr/sbin/mfid
+1ce07d2f46e9e301f895e71bc5f5ccf3  usr/sbin/mfi-mcalite
+069f596a5691ce7df7973e04f7ca30e8  usr/sbin/mfi-netmgr
+5e3c319cc72fd8d2c18fa7a589f77976  www/index.html
+/overlay/upper/etc/mfi/outlet_state.dat
+/overlay/upper/etc/config/mfi
+/overlay/upper/etc/config/ubootenv
+/overlay/upper/etc/config/network
+/overlay/upper/etc/config/firewall
+/overlay/upper/etc/config/system
+/overlay/upper/etc/config/uhttpd
+/overlay/upper/etc/config/dropbear
+/overlay/upper/etc/config/wireless
+/overlay/upper/etc/config/dhcp
+/overlay/upper/etc/dropbear/dropbear_rsa_host_key
+/overlay/upper/etc/urandom.seed
+/overlay/upper/etc/board.json
+              total        used        free      shared  buff/cache   available
+Mem:          26096       16880        2636         196        6580        5292
+Swap:             0           0           0
+  PID USER       VSZ STAT COMMAND
+    1 root      1764 R    /sbin/procd
+  430 ubus      1272 S    /sbin/ubusd
+  431 root      1108 S    /sbin/askfirst /usr/libexec/login.sh
+  466 root      1180 S    /sbin/urngd
+  766 logd      2072 S    /sbin/logd -S 128
+  913 dnsmasq   1572 S    /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf.cfg01411c -k -x /var/run/dnsmasq/dnsmasq.cfg01411c.pid
+ 1015 root      1276 S    /usr/sbin/dropbear -F -P /var/run/dropbear.main.pid -p 22 -K 300 -T 3
+ 1121 root      3336 S    /usr/sbin/hostapd -s -g /var/run/hostapd/global
+ 1122 root      3356 D    /usr/sbin/wpa_supplicant -n -s -g /var/run/wpa_supplicant/global
+ 1186 root      2764 S    /sbin/netifd
+ 1300 root      1448 S    /usr/sbin/odhcpd
+ 1424 root      1312 S    /usr/sbin/uhttpd -f -h /www -r OpenWrt -x /cgi-bin -t 60 -T 30 -k 20 -A 1 -E /cgi-bin/mfi-portal -n 3 -N
+ 1520 root      1512 S    {mfi-netmgr} /bin/sh /usr/sbin/mfi-netmgr
+ 1717 root      1424 S    udhcpc -p /var/run/udhcpc-br-lan.pid -s /lib/netifd/dhcp.script -f -t 0 -i br-lan -x hostname:mPower-Pro-
+ 1722 root      1848 S    {dnsmasq} /bin/sh /etc/rc.common /etc/init.d/dnsmasq reload
+ 1796 root      1124 S    /usr/sbin/mfid --interval 2 --max-amps 16 --led-enabled 1 --wd-enabled 0 --wd-target 1.1.1.1 --wd-outlet
+ 1846 root      1300 S    /usr/sbin/dropbear -F -P /var/run/dropbear.main.pid -p 22 -K 300 -T 3
+ 1853 root      1520 S    {hotplug-call} /bin/sh /sbin/hotplug-call iface
+ 1905 root      1520 S    {hotplug-call} /bin/sh /sbin/hotplug-call iface
+ 1973 root      1660 S    {mfi-mcalite} /bin/sh /etc/rc.common /etc/init.d/mfi-mcalite running
+ 1975 root      1660 S    {S98sysntpd} /bin/sh /etc/rc.common /etc/rc.d/S98sysntpd boot
+ 1979 root      1548 S    {mfi-api} /bin/sh /www/cgi-bin/mfi-api
+ 1994 root      1184 R    /sbin/modprobe -q -- netdev-phy0-sta0
+ 2005 root      1428 S    ash -c uptime; cat /tmp/sysinfo/model; grep -E "REVISION" /etc/openwrt_release; ls -la --full-time /rom/u
+ 2100 root      1436 S    {fw4} /bin/sh /sbin/fw4 -q reload
+ 2122 root      1432 R    ps w
+ 2128 root      1660 S    {mfi-mcalite} /bin/sh /etc/rc.common /etc/init.d/mfi-mcalite running
+ 2132 root      1848 S    {dnsmasq} /bin/sh /etc/rc.common /etc/init.d/dnsmasq reload
+ 2133 root      1660 S    {mfi-mcalite} /bin/sh /etc/rc.common /etc/init.d/mfi-mcalite running
+Thu Dec 17 21:34:46 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:34:46 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:34:46 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:34:46 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:34:46 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:34:50 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:34:53 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:34:55 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:34:57 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:34:58 2026 user.notice firewall: Reloading firewall due to ifup of lan (br-lan)
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:34:58 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:00 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+==LIVE
+[   75.727081] br-lan: port 1(eth0) entered forwarding state
+[   76.036226] br-lan: port 2(eth1) entered blocking state
+[   76.040067] br-lan: port 2(eth1) entered disabled state
+[   76.045446] ag71xx-legacy 19000000.eth eth1: entered allmulticast mode
+[   76.052262] ag71xx-legacy 19000000.eth eth1: entered promiscuous mode
+7.15 2.23 0.79 9/63 2171
+Mem:          26096       17392        2040         192        6664        4776
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:05 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+    6     2 root     RW<      0   0%  38% [kworker/0:0H+kb]
+ 2151  1979 root     R     1356   5%  16% {iwinfo} /usr/bin/ucode /usr/bin/iwinfo  info
+ 1994   147 root     R     1192   5%  13% /sbin/modprobe -q -- netdev-phy0-sta0
+  225     2 root     RW       0   0%   4% [kworker/0:4+eve]
+ 1722     1 root     R     1852   7%   3% {dnsmasq} /bin/sh /etc/rc.common /etc/init.d/dnsmasq reload
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:06 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:08 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:35:10 2026 daemon.info procd: Instance dnsmasq::cfg01411c pid 913 not stopped on SIGTERM, sending SIGKILL instead
+8.05 2.58 0.92 8/66 2199
+Mem:          26096       17840        1516         196        6740        4324
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+ 2151  1979 root     R     1448   6%  15% {iwinfo} /usr/bin/ucode /usr/bin/iwinfo  info
+  225     2 root     RW       0   0%  15% [kworker/0:4+eve]
+ 2180     1 root     S     1528   6%  11% {dnsmasq} /bin/sh /etc/rc.common /etc/init.d/dnsmasq running
+ 2137  2100 root     R     2064   8%   7% nft -f /dev/stdin
+ 2203  2005 root     R     1440   6%   4% top -bn1
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:15 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+8.21 2.71 0.97 5/64 2245
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:19 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Mem:          26096       18060        1384         196        6652        4104
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+ 2195     1 root     R     1364   5%  50% /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf.cfg01411c -k -x /var/run/dnsmasq/dnsmasq.cfg01411c.pid
+ 2196   147 root     R     1188   5%  45% /sbin/modprobe -q -- phy0-sta0
+ 2248  2005 root     R     1436   5%   5% top -bn1
+ 1122     1 root     D     3356  13%   0% /usr/sbin/wpa_supplicant -n -s -g /var/run/wpa_supplicant/global
+ 1121     1 root     S     3336  13%   0% /usr/sbin/hostapd -s -g /var/run/hostapd/global
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: started, version 2.93 cachesize 1000
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: DNS service limited to local subnets
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: compile time options: IPv6 GNU-getopt no-DBus UBus no-i18n no-IDN DHCP no-DHCPv6 no-Lua TFTP no-conntrack no-ipset no-nftset no-auth no-DNSSEC no-ID loop-detect inotify dumpfile
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: UBus support enabled: connected to system bus
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for test
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for onion
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for localhost
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for local
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for invalid
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for bind
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for lan
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: reading /tmp/resolv.conf.d/resolv.conf.auto
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using nameserver 192.168.14.1#53
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for test
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for onion
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for localhost
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for local
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for invalid
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for bind
+Thu Dec 17 21:35:21 2026 daemon.info dnsmasq[2195]: using only locally-known addresses for lan
+Thu Dec 17 21:35:24 2026 daemon.info dnsmasq[2195]: read /etc/hosts - 12 names
+Thu Dec 17 21:35:24 2026 daemon.info dnsmasq[2195]: read /tmp/hosts/dhcp.cfg01411c - 0 names
+8.67 2.90 1.04 7/73 2274
+Mem:          26096       19092        1152         200        5852        3060
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+    6     2 root     RW<      0   0%  60% [kworker/0:0H+kb]
+ 2196   147 root     R     1176   5%  14% /sbin/modprobe -q -- phy0-sta0
+ 2253  1424 root     R     1424   5%   8% {mfi-api} /bin/sh /www/cgi-bin/mfi-api
+  430     1 ubus     R     1276   5%   7% /sbin/ubusd
+  225     2 root     RW       0   0%   3% [kworker/0:4+eve]
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:32 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+8.93 3.15 1.14 10/72 2309
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:33 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Mem:          26096       19208        1640         208        5248        2932
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+    6     2 root     RW<      0   0%  58% [kworker/0:0H+kb]
+ 2297  2190 root     R     1060   4%  19% ucode /usr/libexec/network/packet-steering.uc
+    1     0 root     R     1764   7%  16% /sbin/procd
+ 2316  2005 root     R     1440   6%   3% top -bn1
+  225     2 root     RW       0   0%   3% [kworker/0:4+eve]
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:35 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:35:37 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:37:24 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+9.50 3.36 1.22 13/68 2414
+Mem:          26096       18120        1700         216        6276        4008
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+  337     2 root     IW<      0   0%  43% [kworker/0:2H-kb]
+  225     2 root     RW       0   0%  19% [kworker/0:4+eve]
+ 2329     1 root     R     1620   6%  14% {sysntpd} /bin/sh /etc/rc.common /etc/init.d/sysntpd running
+ 2334     1 root     R     1572   6%  10% {S99urandom_seed} /bin/sh /etc/rc.common /etc/rc.d/S99urandom_seed boot
+ 2420  2005 root     R     1436   5%  10% top -bn1
+10.20 3.71 1.36 14/79 2467
+Mem:          26096       19172        1608         216        5316        2956
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+    1     0 root     R     1764   7%  17% /sbin/procd
+  430     1 ubus     R     1276   5%  17% /sbin/ubusd
+ 2475  2005 root     R     1440   6%   9% top -bn1
+  225     2 root     RW       0   0%   9% [kworker/0:4+eve]
+ 2442  1424 root     S     1544   6%   4% {mfi-api} /bin/sh /www/cgi-bin/mfi-api
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:37:40 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:37:42 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:37:42 2026 daemon.info procd: - init complete -
+10.31 3.95 1.46 16/71 2532
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:37:44 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Mem:          26096       19000        1836         220        5260        3120
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+    6     2 root     RW<      0   0%  75% [kworker/0:0H+kb]
+ 2544  2510 root     R     1512   6%   6% {dnsmasq} /bin/sh /etc/rc.common /etc/init.d/dnsmasq enabled
+ 2538  2005 root     R     1436   5%   6% top -bn1
+    1     0 root     S     1768   7%   3% /sbin/procd
+ 2377     1 root     R     1740   7%   3% {dnsmasq} /bin/sh /etc/rc.common /etc/init.d/dnsmasq reload
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:37:46 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]: Usage: mfi-ctl [--proc-root DIR] <command> [args...]
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]: Commands:
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]:   status [--json]
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]:   set-outlet <1..8> <on|off|toggle>
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]:   set-lock <1..8> <on|off>
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]:   set-dimmer <1> <0..100> [switch|dimmer]
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]:   set-output <output11|...|outputpower3> <0|5|12|24>
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]:   set-serial <RS232|RS485> [true|false]
+Thu Dec 17 21:37:48 2026 daemon.err uhttpd[1424]:   calibrate-raw <raw_v> <raw_i> <raw_p> <cf_count>
+10.57 4.22 1.57 8/73 2629
+Mem:          26096       19428        1564         228        5104        2676
+  PID  PPID USER     STAT   VSZ %VSZ %CPU COMMAND
+ 2274  2136 root     R     4524  17%  36% /usr/sbin/nft --terse --json list flowtables inet
+ 2621  1424 root     R     1424   5%  21% {mfi-api} /bin/sh /www/cgi-bin/mfi-api
+ 2635  2005 root     R     1440   6%   6% top -bn1
+ 1122     1 root     R     3356  13%   0% /usr/sbin/wpa_supplicant -n -s -g /var/run/wpa_supplicant/global
+ 1121     1 root     S     3336  13%   0% /usr/sbin/hostapd -s -g /var/run/hostapd/global
+13:38:05 ssh ended rc=0

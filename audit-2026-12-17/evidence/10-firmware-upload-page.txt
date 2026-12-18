@@ -1,0 +1,24 @@
+Firmware upload page API, 16:09:35. Nothing is flashed in this test.
+   device: mfid=1 uhttpd=1 staged= free=6704kB relays=00000000
+1) random data:           {"ok":false,"error":"Invalid upload size (300000 bytes; expected 1572864..7733248 bytes)"}
+ [HTTP 400]
+   device: mfid=1 uhttpd=1 staged= free=6748kB relays=00000000
+2) image for another board (mPower mini): {"ok":false,"error":"Rejected: firmware is for a different board (this device is ubnt,mpower-pro)."}
+ [HTTP 400]
+   device: mfid=1 uhttpd=1 staged= free=5784kB relays=00000000
+3) factory image instead of sysupgrade:   {"ok":false,"error":"Factory image detected (OPEN/UBNT header). Please upload the *-sysupgrade.bin image instead."}
+ [HTTP 400]
+   device: mfid=1 uhttpd=1 staged= free=7064kB relays=00000000
+4) correct image:         {"ok":true,"valid":true,"size":5701900,"sha256":"3f112a4181a94c66804c9159eb7194b6d3aa3d23e67205f26321579505bebd5a","board":"ubnt,mpower-pro"}
+ [HTTP 200]
+   expected sha256 3f112a4181a94c66804c9159eb7194b6d3aa3d23e67205f26321579505bebd5a
+   device: mfid=1 uhttpd=1 staged=/tmp/firmware.bin /tmp/mfi-fw-wifi-paused  free=1948kB relays=00000000
+   info: {"board":"ubnt,mpower-pro","model":"Ubiquiti mFi mPower Pro (US 8-Port)","kernel":"6.12.112","version":"OpenWrt 25.12.6","avail_kb":2148,"max_bytes":7733248,"unifi_upgrade_blocked":true,"staged":true,"staged_bytes":5701900,"staged_sha256":"3f112a4181a94c66804c
+5) flash with a wrong checksum: {"ok":false,"error":"Staged firmware SHA-256 changed; please re-upload"}
+ [HTTP 409]
+   device: mfid=1 uhttpd=1 staged=/tmp/firmware.bin /tmp/mfi-fw-wifi-paused  free=2328kB relays=00000000
+6) cancel:                {"ok":true,"staged":false}
+ [HTTP 200]
+   device: mfid=1 uhttpd=1 staged= free=6024kB relays=00000000
+   info: {"board":"ubnt,mpower-pro","model":"Ubiquiti mFi mPower Pro (US 8-Port)","kernel":"6.12.112","version":"OpenWrt 25.12.6","avail_kb":6020,"max_bytes":7733248,"unifi_upgrade_blocked":true,"staged":false
+   status: {"status":"success","stale":false,"age_ms":493,"model":"Ubiq

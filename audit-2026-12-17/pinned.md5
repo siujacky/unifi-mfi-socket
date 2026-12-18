@@ -1,0 +1,10 @@
+5260436948923c7cdb66c52a16191fea  ./etc/init.d/mfid
+4f2dd0efc920ae26ffbb84b1ddf06c66  ./etc/init.d/mfi-mcalite
+7ab90830476f8bac93e126862e4d2d9c  ./etc/init.d/mfi-netmgr
+95b1cf402b33586b2fe211fda163ec1b  ./usr/bin/mfi-ctl
+fe9be3e34192d6156f7790c90d239eb2  ./usr/sbin/mfid
+2c0e683e8510524d80da73fe6f5e2ffb  ./usr/sbin/mfi-mcalite
+06bfb95452ef0a9a9cd565f7c39e7518  ./usr/sbin/mfi-netmgr
+be729620ae135155fd18d56f4dafdc58  ./www/cgi-bin/mfi-api
+78969d4e6937383c8014e87256329483  ./www/cgi-bin/mfi-portal
+0a224ff2a189e0a9dbd144c6c58dc6fe  ./www/index.html

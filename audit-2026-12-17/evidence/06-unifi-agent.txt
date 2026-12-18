@@ -1,0 +1,54 @@
+[PASS] agent informs with all outlets from the KV store  -- 8
+[PASS] model is UP6 and not yet adopted  -- UP6 default=True
+[PASS] UP6: outlets 1..8, capability says relay + metering  -- 65539
+[PASS] set-adopt: agent switches to the new key and reports adopted  -- informs with a wrong key: 0
+[PASS] change made elsewhere (CLI) is reported at once: ON  -- 2.6s after the command was sent
+[PASS] ... and is offered to the controller as its new setting (outlet_overrides)  -- 8
+[PASS] ... and OFF  -- 2.7s after the command was sent
+[PASS] controller switches UniFi outlet 7 ON -> our outlet 8 is ON  -- reported True, relay 1
+[PASS] a controller action is not sent back as a local change
+[PASS] UP6: outlet 7 is ON as well
+[PASS] controller cannot switch a locked outlet
+[PASS] an unknown relay_state word changes nothing  -- reported True, relay 1
+[PASS] controller switches OFF  -- reported False, relay 0
+[PASS] relayctl power-cycles the outlet (off, then on again)  -- off seen=True back on=True
+[PASS] Locate: LED blinks and the agent reports locating: true  -- ['1', '[timer]']
+[PASS] Locate off: LED steady again, locating: false  -- ['1', '[none]']
+[PASS] older command names locate / unlocate are understood too  -- ['1', '[none]']
+[PASS] LED switched off and on by the controller (led_enabled)  -- off=True on=True
+[PASS] Brightness 0 switches the LED off, 60 switches it on (the LED cannot dim)  -- off=True on=True
+[PASS] Night mode: LED off inside the night hours, on outside them, hours are remembered  -- inside off=True outside on=True saved=True
+[PASS] Restart from the controller is understood (test agent logs it instead of restarting)
+[PASS] Forget (setdefault reply): agent returns to the default key, ready to be adopted again  -- informs with a wrong key: 0
+ALL PASSED (UP6)
+exit=0
+[PASS] agent informs with all outlets from the KV store  -- 20
+[PASS] model is USPPDUP and not yet adopted  -- USPPDUP default=True
+[PASS] PDU: all 20 outlets are listed in order; ours are 5..12 with capability 3 and no has_* flags
+[PASS] PDU: outlets this strip does not have (USB 1-4, AC 13-20) are reported switched off  -- {"index": 1, "name": "USB Outlet 1", "relay_state": false, "outlet_caps": 1, "outlet_type": 1} ... {"index": 20, "name": "Not fitted 20", "relay_state": false, "outlet_caps": 3, "outlet_voltage": "0.00", "outlet_current": "0.000", "outlet_power": "0.00", "outlet_power_factor": "0.00"}
+[PASS] PDU: every outlet carries voltage, current, power and power factor  -- {"index": 12, "name": "Outlet 8", "relay_state": false, "outlet_caps": 3, "outlet_voltage": "0.00", "outlet_current": "0.000", "outlet_power": "0.00", "outlet_power_factor": "0.00"}
+[PASS] PDU: sends the switch tables a PDU sends, no radio tables  -- state=1
+[PASS] set-adopt: agent switches to the new key and reports adopted  -- informs with a wrong key: 0
+[PASS] PDU: state becomes 4 once adopted  -- 4
+[PASS] change made elsewhere (CLI) is reported at once: ON  -- 2.4s after the command was sent
+[PASS] ... and is offered to the controller as its new setting (outlet_overrides)  -- 8
+[PASS] ... and OFF  -- 1.7s after the command was sent
+[PASS] controller switches UniFi outlet 12 ON -> our outlet 8 is ON  -- reported True, relay 1
+[PASS] a controller action is not sent back as a local change
+[PASS] controller cannot switch a locked outlet
+[PASS] an unknown relay_state word changes nothing  -- reported True, relay 1
+[PASS] controller switches OFF  -- reported False, relay 0
+[PASS] PDU: switching outlets 1-4 / 13-20 ON changes no relay and they stay reported off  -- 11111100 -> 11111100
+[PASS] relayctl power-cycles the outlet (off, then on again)  -- off seen=True back on=True
+[PASS] PDU: an unreachable test host is reported as internet: false (after 2 failed pings)  -- False
+[PASS] PDU: relayctl with timeout 12 holds the outlet off about 12 s, then switches it on again  -- off seen=True back on=True after 15 s
+[PASS] Locate: LED blinks and the agent reports locating: true  -- ['1', '[timer]']
+[PASS] Locate off: LED steady again, locating: false  -- ['1', '[none]']
+[PASS] older command names locate / unlocate are understood too  -- ['1', '[none]']
+[PASS] LED switched off and on by the controller (led_enabled)  -- off=True on=True
+[PASS] Brightness 0 switches the LED off, 60 switches it on (the LED cannot dim)  -- off=True on=True
+[PASS] Night mode: LED off inside the night hours, on outside them, hours are remembered  -- inside off=True outside on=True saved=True
+[PASS] Restart from the controller is understood (test agent logs it instead of restarting)
+[PASS] Forget (setdefault reply): agent returns to the default key, ready to be adopted again  -- informs with a wrong key: 0
+ALL PASSED (USPPDUP)
+exit=0

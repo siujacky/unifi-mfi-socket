@@ -1,0 +1,45 @@
+[PASS] switch is acknowledged
+[PASS] KV store is fresh when the ack arrives
+[PASS] locked outlet refuses OFF
+[PASS] locked outlet refuses ON
+[PASS] locked outlet refuses power cycle
+[PASS] 'all' switches unlocked outlets and names the skipped ones  -- err 409 Locked outlets were skipped: 4
+[PASS] every malformed command is refused  -- []
+[PASS] survives 400 random binary commands
+[PASS] a silent client cannot block the daemon  -- 0.31s
+[PASS] 120 concurrent switches: no loss, no stale read  -- 0
+[PASS] cycle turns OFF
+[PASS] temporary OFF is not saved as last state
+[PASS] locking during a cycle is refused
+[PASS] cycle turns back ON after 2 s
+[PASS] explicit OFF cancels a running cycle
+[PASS] crash during a cycle: outlet is ON after restart
+[PASS] clean stop during a cycle leaves the outlet ON
+[PASS] no sanitizer report
+[PASS] fresh KV is served as success
+[PASS] KV of a dead daemon is flagged stale  -- 7552
+[PASS] API switch without daemon is a 503
+[PASS] missing KV is a 503
+[PASS] over-current switches OFF, locks and flags only that outlet
+[PASS] tripped outlet cannot be re-energized  -- err 409 Outlet 1 was shut off by over-current protection; unlock it first
+[PASS] after unlocking it can
+[PASS] strip total over limit trips the largest load
+[PASS] trip and user lock are written to the lock file  -- '1=2\n2=1\n'
+[PASS] after a reboot the tripped outlet is OFF, locked and still flagged
+[PASS] after a reboot a user lock is back and the outlet is not switched by the boot default
+[PASS] an unlocked outlet still gets its boot default
+[PASS] the tripped outlet still refuses ON
+[PASS] unlocking clears the lock file  -- ''
+[PASS] daemon restart keeps nothing locked after the unlock
+[PASS] monthly energy is live, before any flash write
+[PASS] energy is flushed on stop
+[PASS] energy continues after restart  -- 32.5
+[PASS] power-on defaults on/off/last
+[PASS] restart without a change does not rewrite flash
+[PASS] mPort board: analog, outputs and inputs are in the KV store
+[PASS] mPort output can be set
+[PASS] mPort has no outlets
+[PASS] dimmer board
+[PASS] no sanitizer report (2)
+
+ALL PASSED

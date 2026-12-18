@@ -1,0 +1,9 @@
+[PASS] no Wi-Fi saved, no cable -> on
+[PASS] no Wi-Fi saved, cable but no DHCP -> on
+[PASS] no Wi-Fi saved, LAN has DHCP -> off
+[PASS] Wi-Fi saved, no LAN address -> off
+[PASS] Wi-Fi saved, cable but no DHCP -> off
+[PASS] Wi-Fi saved, LAN has DHCP -> off
+[PASS] Wi-Fi saved but switched off, no LAN -> off
+[PASS] only the 10.10.10.10 fallback on the LAN -> on
+[PASS] leftover force file, Wi-Fi saved, LAN DHCP -> off

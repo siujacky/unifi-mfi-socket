@@ -1,0 +1,41 @@
+Web UI tests in Chrome against http://192.168.14.177/ (new firmware), 2026-12-17 about 15:30-15:40 PST.
+Only outlet 8 was switched. Dialogs (confirm/prompt) were answered by script.
+
+[PASS] page loads, shows model, 8 outlet cards, pill "Live"
+[PASS] real mouse click on outlet 8 switch: ON, no flicker during 7 s of polling (2 state changes logged: off, on); card shows 117.2 V; "Active Outlets 1 / 8"
+[PASS] rapid 5 clicks: page and relay agree at the end (page off, relay 0)
+[PASS] lock button sets lock; switch is disabled while locked; unlock works
+[PASS] power-cycle button is disabled while the outlet is off, enabled while on
+[PASS] power cycle: relay goes off then back on, page follows
+[PASS] focused dropdown is not rebuilt by polling (focus and value kept for 5 s)
+[PASS] boot-state dropdown change survives polling; restored to "Boot: Unset"
+[PASS] max amps 999 is refused with a message: "Save failed: max_amps must be between 1 and 20 A"
+[PASS] schedule added through the form appears in the list ("#8 Outlet 8 -> ON 03:17 - Every Day"); deleted again
+[PASS] each tab (Controls, Network, UniFi, System) shows exactly its own panel
+[PASS] daemon stopped: pill shows "Stale 13s"; a click is refused with "Switching outlet #8 failed: Polling daemon (mfid) is not running" and the switch returns to off; pill returns to "Live" after restart
+[PASS] UniFi tab: models UP6, USPPDUP, UP1, USP-Strip, USP-Plug; "Outlet 8 in UniFi" is shown for UP6 and hidden for USPPDUP; save reports "UniFi bridge settings saved"
+[PASS] no script errors or unhandled promise rejections during the whole session
+[INFO] rename with <b>, quotes, &, non-ASCII ("Café 魚"), 40 characters, or "A+B=C?" is refused with
+       "Rename failed: Outlet name has invalid characters (max 31 chars)"; the old name stays. No HTML is injected.
+[NOTE] a blank name reports "Outlet #8 renamed" although it only resets the name to the default
+[NOTE] after the refused max-amps save the field still shows 999 until the page is reloaded
+[NOTE] one screenshot call timed out (browser tab in the background); not a page fault as far as I can tell
+Not exercised in the browser: All On / All Off, firmware upload, backup/restore, reboot, factory reset,
+Wi-Fi and LAN forms, web-login form.
+
+Second round, about 16:08-16:20 PST, after the in-page dialog and other page fixes were installed.
+[PASS] rename opens an in-page dialog with the current name and a hint
+[PASS] page keeps polling while the dialog is open (2 requests in 4.5 s)
+[PASS] Cancel closes it and changes nothing
+[PASS] rename saves ("Outlet #8 renamed")
+[PASS] bad name refused with a message, old name kept
+[PASS] blank name: Enter confirms, message says "Outlet #8 name reset to default"
+[PASS] All Off asks in an in-page dialog without a text field
+[PASS] Escape cancels: nothing sent
+[PASS] All Off confirmed: all relays off, message "All outlets turned OFF"
+[PASS] refused max amps: message shown and field back to the real value (16)
+[PASS] no native browser dialogs used (0)
+[PASS] no script errors
+[PASS] Reboot button: in-page dialog, toast "Rebooting device...", page returned to "Live" by itself; outlet 8 shown locked afterwards
+[PASS] newer page on the server: the loaded page reloads once (navigation type "reload"), then no further reload
+[NOTE] the first load after the update showed the browser's cached old page; this is problem C8 and the reason for the reload check

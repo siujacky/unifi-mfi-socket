@@ -1,0 +1,60 @@
+Power cycle on internet loss, and UniFi actions (locate, LED, brightness, night mode, restart, forget)
+2026-12-17, strip at 192.168.14.177, adopted by the real controller as USPPDUP.
+
+1. How the real PDU Pro firmware does it (US.mt7628_7.2.123+16565, read from the image, not run)
+   - the device checks the internet itself:  ping -q -c 2 -W 2 <host>   (host from system.monitor.<n>.host, default ping.ui.com)
+     result kept in /var/run/system.internet and sent in every inform as top-level "internet": true|false
+   - the firmware holds no "cycle this outlet" setting; the controller keeps it per outlet (cycle_enabled)
+   - the only way into the power cycle is the controller command  relayctl  (keys: outlet_table[].index, timeout)
+     -> syswrapper.sh relayctl -> ubus call power.outlet set {"modem_power_cycle":true,"index":..,"time":<s, default 5>}
+   So: device reports the loss, controller answers with relayctl for the outlets it has marked.
+
+2. What the strip does now
+   a) by itself, no controller needed: Ping Watchdog (Controls tab), one outlet, off 5 s then on.
+      Test on outlet 8 (no load), host 192.0.2.1 (never answers), interval 10 s, 2 fails, cooldown 30 s:
+        +0 s   11111111
+        +16 s  11111110   outlet 8 off after 2 failed pings
+        +20 s  11111111   on again
+        +58 s  11111110   second cycle after the cooldown
+        +62 s  11111111
+      The other outlets did not change (outlet 4 kept its 34-43 W load). Settings restored: disabled, 1.1.1.1, outlet 1.
+   b) through UniFi (model USPPDUP): the agent pings the same host every 30 s and reports "internet".
+        real controller, host 1.1.1.1:    log "[MCA] internet reachable (ping 1.1.1.1)"
+        test controller, host 192.0.2.1:  "internet": false after 2 failed pings            [PASS]
+        relayctl with timeout 12:         outlet off, on again after about 12 s (15 s seen)  [PASS]
+      A new host saved in the page reaches the agent (it restarted and logged "ping 9.9.9.9").
+   NOT confirmed: that Network 11.1.61 really sends relayctl when it sees "internet": false. That needs
+   an outlet marked for it in UniFi and a real or simulated loss.
+
+3. Settings the real controller sends to the strip today (captured once with the agent in verbose mode)
+   mgmt_cfg: led_enabled=true, stun_url, mgmt_url, cfgversion, authkey ...
+   system_cfg: outlet.status, outlet.1..20.relay_state, timezone, users, network, ntp ...
+   No brightness or night mode key was in it. Their names (lcm.brightness, lcm.night_mode_begins,
+   lcm.night_mode_ends) are taken from the PDU firmware's screen program and are not yet seen from the controller.
+   The capture showed that verbose mode printed the controller's device password hash in clear; fixed, capture deleted.
+
+4. Test controller on the strip, both models (see 06-unifi-agent.txt: UP6 22 of 22, USPPDUP 28 of 28)
+   [PASS] Locate: LED blinks, agent reports locating: true; off again: steady, false
+   [PASS] older command names locate / unlocate
+   [PASS] LED off / on by the controller (led_enabled)
+   [PASS] Brightness 0 = LED off, 60 = LED on  (this LED has only on and off: max_brightness 1)
+   [PASS] Night mode: LED off inside the hours, on outside, hours saved
+   [PASS] Restart command understood (the test agent logs it; no real restart was triggered from UniFi)
+   [PASS] Forget (setdefault): back to the default key, ready to be adopted again
+
+5. Simulated loss reported to the REAL controller (18:25, strip at 192.168.14.178, adopted)
+   Agent run for 150 s with the test host 192.0.2.1: it logged "[MCA] internet LOST (ping 192.0.2.1)"
+   and kept informing every 5 s. The controller answered 31 times, every time with "noop".
+   No relayctl came, and its settings contain no cycle_enabled for any outlet.
+   Reading: either no outlet is marked for power cycling in UniFi (this audit cannot see or set that),
+   or Network 11.1.61 does not act on the device's "internet" flag. Not decided.
+   No outlet switched; the normal agent was started again and is adopted (HTTP 200).
+
+6. Second try on 2026-12-18, after the owner marked an outlet for power cycling in UniFi
+   240 s of "internet LOST" reported to the real controller: 51 replies, all "noop"; no relay moved.
+   The controller's settings reply was captured with a debug build: its top-level keys are
+     _type cfgversion system_cfg blocked_sta mgmt_cfg server_time_in_utc
+   and the word "cycle" appears nowhere in it. So the controller never tells the strip which outlet is
+   marked, and it does not react to the strip's own "internet" flag. The decision is taken inside the
+   controller, most likely from the gateway's own view of the WAN, which was up during the test.
+   Confirming it would need a real WAN outage. The strip's side (relayctl with a time) is tested.

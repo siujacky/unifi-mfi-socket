@@ -1,0 +1,6 @@
+device timezone GMT0; test job is due every minute of hour 7 Hong Kong time
+before the change: did not fire (expected: did not fire, unless the zones share this hour)
+save HKT-8 through the API: HTTP 200, /tmp/TZ=HKT-8
+after the change, no manual cron restart: fired (expected: fired)
+restore: HTTP 200
+restored: TZ=GMT0 crontab bytes=0

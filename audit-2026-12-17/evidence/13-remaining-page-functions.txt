@@ -1,0 +1,97 @@
+Remaining page functions, 17:03:36, final build
+restore refusals (nothing is restored, no restart):
+  junk archive -> {"ok":false,"error":"Rejected backup archive: only regular files under etc/ are allowed (no symlinks or path traversal)"} [HTTP 400]
+  sym archive -> {"ok":false,"error":"Rejected backup archive: only regular files under etc/ are allowed (no symlinks or path traversal)"} [HTTP 400]
+  trav archive -> {"ok":false,"error":"Rejected backup archive: only regular files under etc/ are allowed (no symlinks or path traversal)"} [HTTP 400]
+  tiny body -> {"ok":false,"error":"Invalid backup archive size (1 bytes)"} [HTTP 400]
+  uptime still 3064 s, relays 11111111, leftover: 0
+
+All On (all eight outlets were already on, so no relay moved; outlet 4 carries a real load):
+  before 11111111 outlet4 19 W stale False
+  -> {"status":"success","stale":false,"age_ms":5,"model":"Ubiquiti mFi mPower Pro (US 8-Port)","hostname":"OpenWrt","updated
+  after  11111111 outlet4 19 W stale False
+
+LAN save on the real network: static with the address it already has, then back to DHCP
+  static -> {"ok":true,"reloading":true} [HTTP 200]
+  +3s 11111111 outlet4 20 W stale False
+  +6s 11111111 outlet4 19 W stale False
+  +9s 11111111 outlet4 19 W stale False
+  on the strip: static 192.168.14.177 default via 192.168.14.1 dev br-lan  met 3 2 
+  dhcp -> {"ok":true,"reloading":true} [HTTP 200]
+  +3s 11111111 outlet4 19 W stale False
+  +6s 11111111 outlet4 20 W stale False
+  +9s 11111111 outlet4 18 W stale False
+  on the strip: dhcp no-static-address inet 192.168.14.177/24 3132 "adopted":true 1 1 
+
+Full API suite rerun on these final files (outlet 8 only): 29/29 passed (03-api-after.txt). Outlet 8 switched back on afterwards.
+
+No-password warning in Chrome (final page):
+  [PASS] banner shown: "No admin password is set. Anyone on this network can switch outlets, install firmware and log in by SSH..."
+  [PASS] its button opens the System tab (Security & Access)
+  [PASS] page live, 8 outlets, no script errors
+  [NOTE] a new tab first showed a copy of the page cached before the self-reload check existed (dated 14:45).
+         The check (C8) can only help from the first page that contains it; one manual reload was needed.
+
+Not done on purpose (each would cut power to the load on outlet 4 or erase the owner's settings):
+  factory reset, restore of a real backup (both restart the strip), a real restart from UniFi.
+  Saving a real Wi-Fi needs the owner's Wi-Fi password.
+
+Factory reset from the API, 18:02:37. Before: relays 11111111, adopted, overlay holds the final programs.
+  -> {"ok":true,"resetting":true} [HTTP 200]
+  went down after 13 s
+  back after 131 s at 192.168.14.177
+  relays 11111111 locks 00000000 stale False hostname OpenWrt
+  uptime 154 s; mfi unifi enabled=0 watchdog=0; /etc/mfi: energy outlet_state.dat 
+  overlay files in /usr/sbin,/www: 0; wifi: OpenWrt disabled=1 setup-ap=; lan proto dhcp
+  programs: a86e48d5 ff377a5a ; pids mfid/netmgr: 2; load 2.43 1.07 0.40; watchdog-reset lines: 0
+  note: all outlets still read ON after the reset although no saved state existed, so a restart does not switch the relays off.
+
+Real firmware install through the web page's API (the flashed 15:14 page installs the final image), 18:05:52
+  upload -> {"ok":true,"valid":true,"size":5701900,"sha256":"9dd2cea290795a196d28914d200979310d385bf86a00320129a5c4b47dd4bb22","board":"ubnt,mpower-pro"} [HTTP 200]
+  expected sha256 9dd2cea290795a196d28914d200979310d385bf86a00320129a5c4b47dd4bb22
+  flash  -> {"ok":true,"flashing":true,"keep":true,"sha256":"9dd2cea290795a196d28914d200979310d385bf86a00320129a5c4b47dd4bb22"} [HTTP 200]
+  went down after 15 s
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; j=json.load(sys.stdin); print('  relays', ''.join(str(s['relay']) for s in j['sensors']), 'stale', j['stale'])
+                       ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/lib/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+  the strip came back with a new DHCP address, 192.168.14.178 (was .177): the address search found it by its MAC
+  relays 11111111 stale False
+  ROM programs == pinned == final image (7 files)
+  uptime 358 s; overlay program copies: 0; load 0.44 0.62 0.35; watchdog-reset lines: 0; lan dhcp; duid 0004950c94b2..; clientid opts: 
+Sat Oct 17 21:46:56 2026 daemon.notice netifd: lan (1803): udhcpc: broadcasting discover
+Sat Oct 17 21:46:56 2026 daemon.notice netifd: lan (1803): udhcpc: broadcasting select for 192.168.14.178, server 192.168.14.1
+Sat Oct 17 21:46:56 2026 daemon.notice netifd: lan (1803): udhcpc: lease of 192.168.14.178 obtained from 192.168.14.1, lease time 86400
+
+Restore of a real backup (taken before the reset), 18:14:42
+  -> {"ok":true,"restoring":true} [HTTP 200]
+  back after 95 s at 192.168.14.178
+  relays 11111111 locks 00000000 stale False
+Host key verification failed.
+0a1,7
+> 06bfb95452ef0a9a9cd565f7c39e7518  ./usr/sbin/mfi-netmgr
+> 0a224ff2a189e0a9dbd144c6c58dc6fe  ./www/index.html
+> 2c0e683e8510524d80da73fe6f5e2ffb  ./usr/sbin/mfi-mcalite
+> 4f2dd0efc920ae26ffbb84b1ddf06c66  ./etc/init.d/mfi-mcalite
+> 95b1cf402b33586b2fe211fda163ec1b  ./usr/bin/mfi-ctl
+> be729620ae135155fd18d56f4dafdc58  ./www/cgi-bin/mfi-api
+> fe9be3e34192d6156f7790c90d239eb2  ./usr/sbin/mfid
+  SSH host key is the one from the backup (the saved key for the old address is accepted)
+  uptime 140 s; unifi enabled=1 model=USPPDUP url=http://192.168.14.1:8080/inform; watchdog host 1.1.1.1
+  agent: "adopted":true "last_http_rc":200 "last_error":"" ;  [MCA] internet reachable (ping 1.1.1.1)
+  /etc/mfi: energy mcalite.state outlet_defaults.conf outlet_names.conf outlet_state.dat ; names: 8=Outlet 8 ; pids mfid/agent/netmgr: 3; watchdog-reset lines: 0; load 1.45 0.83 0.33
+  programs still == final image

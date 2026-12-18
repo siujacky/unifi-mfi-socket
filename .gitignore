@@ -1,0 +1,12 @@
+# OpenWrt clone: its own git repository (branch mfi-gpl-firmware holds the mFi sources)
+/openwrt/
+# binaries and build output
+*.bin
+/release/
+/audit-2026-12-17/firmware/
+/.local-bin/
+__pycache__/
+# device dumps and backups: contain keys and password hashes
+/backup-*/
+/audit-2026-12-17/backup/
+*.tar.gz

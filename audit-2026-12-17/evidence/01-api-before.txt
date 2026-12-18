@@ -1,0 +1,32 @@
+[FAIL] T01 /mfi/sensors.cgi runs the API instead of serving its source  -- b'#!/bin/sh\n# SPDX-License-Identifier: GPL'
+[PASS] T02 GET status is valid JSON with 1+ sensors
+[FAIL] T03 POST without CSRF header is refused with HTTP 403  -- HTTP 200
+[FAIL] T04 Cross-origin POST is refused with HTTP 403  -- HTTP 200
+[PASS] T05 README-style header X-Mfi-Request works or is not advertised in the error  -- HTTP 200
+[FAIL] T10 API reads cause no SPI traffic  -- idle 18 msg/s, under load 51 msg/s, 7.9 extra SPI msg per GET
+[FAIL] T20 POST ?outlet=9&state=on is rejected  -- HTTP 200 ok=None
+[FAIL] T21 POST ?outlet=8&state=banana is rejected  -- HTTP 200 ok=None
+[FAIL] T22 POST ?outlet=8&lock=banana is rejected  -- HTTP 200 ok=None
+[FAIL] T23 POST ?outlet=8&dimmer=500 is rejected  -- HTTP 200 ok=None
+[FAIL] T24 POST ?outlet=8&dimmer=50&mode=dimmer is rejected  -- HTTP 200 ok=None
+[FAIL] T25 POST ?mport_output=output11&volts=12 is rejected  -- HTTP 200 ok=None
+[FAIL] T26 POST ?serial=RS485 is rejected  -- HTTP 200 ok=None
+[FAIL] T27 POST ?nonsense=1 is rejected  -- HTTP 200 ok=None
+[FAIL] T28 POST ?sched_action=explode is rejected  -- HTTP 200 ok=None
+[FAIL] T29 POST ?wd_save=1&enabled=0&target=1.1.1.1&outlet=1&interval=99999999&max_fails=3&cooldown=300 is rejected  -- HTTP 200 ok=None
+[FAIL] T30 Power-cycling an outlet that is OFF reports an error  -- HTTP 200
+[FAIL] T31 A locked OFF outlet cannot be switched ON (over-current latch)  -- relay now 1, HTTP 200
+[FAIL] T32 Switching a locked outlet reports an error  -- HTTP 200
+[PASS] T33 GET right after a switch returns the new state  -- 0/12 reads were stale
+[PASS] T34 Median switch latency is under 250 ms  -- median 142 ms, max 261 ms
+[FAIL] T40 8 concurrent renames are all saved  -- 3/8 kept
+[FAIL] T41 Monthly energy keeps full precision  -- 12350.0
+[FAIL] T50 Meter signature lists every outlet  -- ...301 dsp=0x13100706 | out
+[FAIL] T51 Saving system settings unchanged keeps the NTP server list  -- 4 -> 1 servers
+[PASS] T60 Schedule can be added and listed
+[PASS] T61 Schedule can be paused
+[PASS] T62 Schedule can be deleted
+[FAIL] T70 Status is flagged stale when the polling daemon is dead  -- HTTP 200 status=success stale=None
+[PASS] T71 Status recovers when the daemon returns
+
+8/30 passed

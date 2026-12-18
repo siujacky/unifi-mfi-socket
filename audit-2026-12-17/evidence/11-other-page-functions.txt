@@ -1,0 +1,21 @@
+Other page functions through the API, new build, 16:16:17
+net status: first call 2.25 s, repeated within 4 s 0.12 s (cached)
+login on without a password -> 400 'Set an admin password before enabling Web Login'
+password of 3 characters     -> 400 'Password must be 4..64 characters'
+auth_save with empty body    -> 400 'Invalid web_auth flag'  (root password untouched, no login rule set)
+backup download              -> 200, application/gzip, 30 files incl. etc/config/mfi
+Reboot button in the page    -> in-page dialog, toast 'Rebooting device...', page showed the outage and returned to Live by itself, no script error
+lock survives reboot         -> outlet 8 locked + boot default 'on': after the reboot relay 0, lock 1; log 'outlet 8 is locked from before the restart'
+Wi-Fi / LAN forms, refusals:
+  wifi_save=1 ssid=&encryption=psk2&key=12345678 -> {"ok":false,"error":"SSID must be 1..32 characters"} [HTTP 400]
+  wifi_save=1 ssid=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&encryption=psk2&key=12345678 -> {"ok":false,"error":"SSID must be 1..32 characters"} [HTTP 400]
+  wifi_save=1 ssid=Test&encryption=psk2&key=1234567 -> {"ok":false,"error":"Wi-Fi passphrase must be 8..63 characters"} [HTTP 400]
+  wifi_save=1 ssid=Test&encryption=banana&key=12345678 -> {"ok":false,"error":"Invalid encryption type"} [HTTP 400]
+  wifi_save=1 ssid=Test&encryption=psk2 -> {"ok":false,"error":"Passphrase required for secured Wi-Fi network"} [HTTP 400]
+  wifi_save=1 ssid=Test&encryption=psk2&key=12345678&country=usa -> {"ok":false,"error":"Invalid country code (use 2 uppercase letters)"} [HTTP 400]
+  wifi_save=1 ssid=Test&encryption=psk2&key=12345678&disabled=maybe -> {"ok":false,"error":"Invalid Wi-Fi enabled flag"} [HTTP 400]
+  lan_save=1 proto=static&ipaddr=999.1.1.1&netmask=255.255.255.0 -> {"ok":false,"error":"Invalid IPv4 address or contiguous subnet mask"} [HTTP 400]
+  lan_save=1 proto=static&ipaddr=192.168.14.50&netmask=banana -> {"ok":false,"error":"Invalid IPv4 address or contiguous subnet mask"} [HTTP 400]
+  lan_save=1 proto=banana -> {"ok":false,"error":"Protocol must be dhcp or static"} [HTTP 400]
+wireless settings after these refusals: OpenWrt ap 1 dhcp 
+NOTE: an earlier run of this check used the wrong field name (enc instead of encryption); that request was valid and saved a test network 'Test'. The wireless settings were put back by hand.

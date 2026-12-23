@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UniFi mcalite Protocol Specification &amp; ESP32 Guide</title>
+<title>UniFi SmartPower (mcalite) Wire Protocol Specification</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -41,7 +41,7 @@
   }
   .layout {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: 270px minmax(0, 1fr);
     min-height: 100vh;
   }
   nav {
@@ -66,12 +66,12 @@
     text-decoration: none;
     padding: 6px 10px;
     border-radius: 6px;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     margin-bottom: 2px;
   }
   nav a:hover { background: var(--panel-alt); color: var(--accent); }
   main {
-    max-width: 980px;
+    max-width: 1020px;
     padding: 36px 40px 80px;
   }
   header.hero {
@@ -88,6 +88,7 @@
     background: rgba(56, 189, 248, 0.15);
     color: var(--accent);
     margin-right: 6px;
+    margin-bottom: 4px;
   }
   .badge.green { background: rgba(52, 211, 153, 0.15); color: var(--accent-2); }
   h1 { margin: 10px 0 8px; font-size: 2rem; line-height: 1.2; }
@@ -115,7 +116,7 @@
     padding: 16px 18px;
     border-radius: 8px;
     overflow-x: auto;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     line-height: 1.5;
     border: 1px solid var(--border);
   }
@@ -135,7 +136,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     overflow: hidden;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
   }
   th, td {
     text-align: left;
@@ -145,7 +146,6 @@
   }
   th { background: var(--panel-alt); font-weight: 600; }
   tr:last-child td { border-bottom: none; }
-  /* Packet diagram grid */
   .pkt-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -183,7 +183,7 @@
     cursor: pointer;
   }
   .copy-btn:hover { background: #475569; }
-  @media (max-width: 820px) {
+  @media (max-width: 860px) {
     .layout { grid-template-columns: 1fr; }
     nav { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
     main { padding: 24px 18px 60px; }
@@ -193,76 +193,114 @@
 <body>
 <div class="layout">
   <nav>
-    <h2>UniFi mcalite Docs</h2>
-    <a href="#overview">1. Architecture &amp; Lifecycle</a>
-    <a href="#http">2. HTTP Transport</a>
-    <a href="#tnbu">3. TNBU Binary Frame &amp; AES-GCM</a>
-    <a href="#inform-json">4. Inform JSON (Device → Server)</a>
-    <a href="#resp-json">5. Server Commands (Server → Device)</a>
-    <a href="#stun">6. STUN Push Wakeups</a>
-    <a href="#openwrt">7. OpenWrt mFi Integration</a>
-    <a href="#esp32">8. ESP32 Reference Code</a>
+    <h2>UniFi SmartPower Spec</h2>
+    <a href="#overview">1. Protocol Lifecycle</a>
+    <a href="#models">2. Models: UP1 vs UP6 vs USPPDUP</a>
+    <a href="#http">3. HTTP Transport</a>
+    <a href="#tnbu">4. TNBU Frame &amp; AES-128-GCM</a>
+    <a href="#inform-json">5. Inform JSON Schemas</a>
+    <a href="#resp-json">6. Server Responses &amp; Commands</a>
+    <a href="#stun">7. RFC 5389 STUN Wakeups</a>
+    <a href="#openwrt">8. OpenWrt mfi-mcalite Architecture</a>
+    <a href="#esp32">9. ESP32 Reference Code</a>
   </nav>
 
   <main>
     <header class="hero">
-      <span class="badge">UniFi SmartPower UP6 v2.2.6</span>
+      <span class="badge">UniFi Network 11.1.61 Verified</span>
+      <span class="badge">UP1 • UP6 • USPPDUP</span>
       <span class="badge green">GPL-2.0-or-later Clean-Room Spec</span>
-      <h1>UniFi <code>mcalite</code> Protocol Specification &amp; ESP32 Guide</h1>
+      <h1>UniFi SmartPower (<code>mcalite</code>) Wire Protocol Specification</h1>
       <p style="color:var(--muted);margin:0;">
-        Complete wire-level documentation of how UniFi SmartPower IoT devices (<code>UP6</code> / <code>USP-Strip</code>) and our GPL OpenWrt <code>mfi-mcalite</code> daemon adopt into and communicate with a UniFi Network Server — plus drop-in ESP32 code using built-in hardware-accelerated <code>mbedtls_gcm</code>.
+        Complete wire-level specification of how UniFi SmartPower plugs (<code>UP1</code>), power strips (<code>UP6</code>), and metered rack PDUs (<code>USPPDUP</code>) adopt into and operate with a UniFi Network Server — verified against stock <code>UP6 v2.2.6</code>, stock <code>USP-PDU-Pro v7.2.123</code>, and a live <strong>UniFi Network 11.1.61</strong> controller.
       </p>
     </header>
 
     <section id="overview">
-      <h2>1. Architecture &amp; Connection Lifecycle</h2>
+      <h2>1. How the Protocol Works Across Sockets, Power Strips &amp; PDUs</h2>
       <p>
-        UniFi SmartPower strips communicate with the UniFi Network Server via two lightweight mechanisms:
-        <strong>HTTP <code>POST /inform</code></strong> (carrying AES-128-GCM encrypted JSON inside a 40-byte <code>TNBU</code> header) and
-        <strong>UDP RFC 5389 STUN</strong> (providing instant &lt;1 second controller-to-device push wakeups).
+        Every UniFi SmartPower device communicates over two channels: <strong>HTTP <code>POST /inform</code></strong> (TCP port <code>8080</code>, carrying uncompressed UTF-8 JSON inside a 40-byte <code>TNBU</code> AES-128-GCM envelope) and optional <strong>UDP RFC 5389 STUN</strong> (port <code>3478</code>, used solely to poke the device into sending an immediate <code>POST /inform</code>).
       </p>
-<pre>Device (ESP32 / OpenWrt mFi)                         UniFi Network Server
-────────────────────────────                         ────────────────────
-1. Connect to LAN / Wi-Fi (DHCP or static IP)
-2. POST http://&lt;server&gt;:8080/inform  ──────────────▶ [Unadopted: key = MD5("ubnt")]
-   (TNBU v0, flags=0x0009 AES-128-GCM,               Device appears as "Click to Adopt"
-    default=true, outlet_table=[...])
-                                     ◀────────────── HTTP 200 OK (TNBU AES-128-GCM)
-                                                     {"_type":"noop","interval":10}
-   ... Admin clicks "Adopt" in UniFi UI ...
-3. POST /inform (default key)        ──────────────▶
-                                     ◀────────────── HTTP 200 OK (encrypted w/ default key)
-                                                     {"_type":"setparam","mgmt_cfg":[
-                                                       "authkey=&lt;32-hex&gt;",
-                                                       "cfgversion=&lt;16-hex&gt;",
-                                                       "stun_url=stun://&lt;server&gt;:3478",
-                                                       "inform_url=http://&lt;server&gt;:8080/inform"
-                                                     ]}
-4. Save authkey + cfgversion to NVS;
-   bind UDP socket &amp; send STUN       ──────────────▶ UDP :3478 (STUN Binding Request)
-                                     ◀────────────── STUN Response (XOR-MAPPED-ADDRESS)
-5. POST /inform (NEW authkey,        ──────────────▶ Device shows "Online" in UniFi UI!
-   default=false, notif_reason="setparam",
-   connect_request_ip / port)
+<pre>Smart Socket / Strip / PDU                           UniFi Network Server (v11+)
+──────────────────────────                           ───────────────────────────
+1. Boot with default key MD5("ubnt"), default=true
+2. POST http://&lt;ctrl&gt;:8080/inform     ──────────────▶ Registers device by MAC &amp; model;
+   (TNBU AES-128-GCM w/ default key)                  UI displays "Ready to Adopt"
+                                      ◀────────────── HTTP 404 Not Found (empty body)
 
-   ... Admin toggles Outlet 1 or clicks "Power Cycle" in UniFi UI ...
-6.                                   ◀────────────── Unsolicited UDP STUN wakeup packet
-7. Immediate POST /inform            ──────────────▶
-   (inform_as_notif=true, notif_reason="stun")
-                                     ◀────────────── setparam ("outlet.1.relay_state=disabled")
-                                                     OR cmd ("relayctl")
-8. Toggle GPIO / relay; confirm      ──────────────▶ Immediate POST /inform with new state</pre>
+   ... Admin clicks "Adopt" in UniFi Network UI ...
 
-      <div class="callout ok">
-        <strong>No UDP 10001 Discovery &amp; No Compression Required:</strong>
-        Sending a single valid <code>POST http://&lt;unifi-ip&gt;:8080/inform</code> with <code>default: true</code> encrypted using the well-known pre-adoption key immediately makes the device appear in the UniFi Network Server UI as <em>Ready to Adopt</em>. Because <code>flags = 0x0009</code> carries uncompressed UTF-8 JSON, no <code>zlib</code> or <code>snappy</code> library is needed on ESP32.
+3. Next POST /inform (default key)    ──────────────▶
+                                      ◀────────────── HTTP 200 OK (encrypted w/ default key):
+                                                      • {"_type":"cmd","cmd":"set-adopt","key":"&lt;32-hex&gt;",...}
+                                                      • OR {"_type":"setparam","mgmt_cfg":"authkey=&lt;32-hex&gt;..."}
+4. Persist new 16-byte authkey;
+   bind UDP socket &amp; send STUN        ──────────────▶ UDP :3478 STUN Binding Request
+                                      ◀────────────── STUN Binding Response (XOR-MAPPED-ADDRESS)
+5. Immediate POST /inform (NEW key,   ──────────────▶ Controller sends full system_cfg (setparam)
+   default=false, state=2 or 4)       ◀────────────── {"_type":"setparam","cfgversion":"&lt;16-hex&gt;",...}
+6. Save cfgversion &amp; confirm          ──────────────▶ POST /inform (notif_reason="setparam") → "Online"!
+
+   ... Admin toggles an Outlet ON/OFF in UniFi UI ...
+
+7. Controller bumps cfgversion; UI status shows "Getting Ready" (Provisioning)
+8. POST /inform                       ──────────────▶
+                                      ◀────────────── {"_type":"setparam","cfgversion":"&lt;NEW&gt;",
+                                                        "system_cfg":"...\noutlet.5.relay_state=enabled\n..."}
+9. Switch relay, save NEW cfgversion  ──────────────▶ Immediate POST /inform echoing NEW cfgversion → "Online"!
+
+   ... Admin clicks "Power Cycle" (Restart Outlet) in UniFi UI ...
+
+10. (No cfgversion bump; device stays "Online" with no "Getting Ready" spinner)
+    POST /inform                      ──────────────▶
+                                      ◀────────────── {"_type":"cmd","cmd":"relayctl",
+                                                        "outlet_table":[{"index":5}],"timeout":5}
+11. Turn relay OFF for 5 s, then ON   ──────────────▶ Immediate POST /inform on OFF and ON transitions</pre>
+
+      <div class="callout warn">
+        <strong>Why UniFi Shows <code>"Getting Ready"</code> When Toggling an Outlet:</strong>
+        In UniFi Network, <em>Power Cycle</em> is an immediate command (<code>cmd: "relayctl"</code>), whereas <em>toggling an outlet ON/OFF</em> rewrites <code>system_cfg</code> (<code>outlet.&lt;N&gt;.relay_state=enabled|disabled</code>) and generates a new <code>cfgversion</code>. UniFi displays <strong>"Getting Ready"</strong> until the device fetches <code>setparam</code> and sends a confirmation <code>/inform</code> echoing the new <code>cfgversion</code> (~0.5 s with STUN, or ~2–6 s on a 5 s poll loop when STUN port 3478 is blocked).
       </div>
     </section>
 
+    <section id="models">
+      <h2>2. UniFi Device Models: Plug (<code>UP1</code>) vs Strip (<code>UP6</code>) vs Metered PDU (<code>USPPDUP</code>)</h2>
+      <p>
+        Changing <code>model</code> on an already-adopted MAC requires <strong>Remove (Forget) → Adopt</strong> in UniFi Network.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Property</th><th>Single Socket (<code>UP1</code>)</th><th>6-Port Strip (<code>UP6</code>)</th><th>20-Port Rack PDU (<code>USPPDUP</code>)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>UniFi Device</strong></td><td>UniFi SmartPower Plug</td><td>UniFi SmartPower Strip</td><td>USP PDU Pro (<code>USP-PDU-Pro</code>)</td></tr>
+          <tr><td><strong><code>version</code> / <code>required_version</code></strong></td><td><code>2.2.6.946</code> / <code>2.1.3</code></td><td><code>2.2.6.946</code> / <code>2.1.3</code></td><td><code>7.2.123.16565</code> / <code>5.28.0</code></td></tr>
+          <tr><td><strong>Payload Shape</strong></td><td>AP-style (<code>radio_table</code>, <code>vap_table</code>, <code>rssi</code>)</td><td>AP-style (<code>radio_table</code>, <code>vap_table</code>, <code>rssi</code>)</td><td>Switch-style (<code>ethernet_table</code>, <code>port_table</code>; no radio tables)</td></tr>
+          <tr><td><strong><code>state</code> Field</strong></td><td><code>2</code></td><td><code>2</code></td><td><code>1</code> pre-adoption, <code>4</code> adopted (+ <code>_default_key</code>)</td></tr>
+          <tr><td><strong>Outlets Drawn in UI</strong></td><td>1 AC socket</td><td>7 controls (6 AC + 1 USB bank)</td><td>20 ports (<code>1..4</code> USB-C, <code>5..20</code> AC)</td></tr>
+          <tr><td><strong>Per-Socket Power (<code>V/A/W/PF</code>)</strong></td><td>Not displayed by UniFi UI</td><td>Not displayed by UniFi UI</td><td><strong>Yes — per-socket &amp; total Watts, V, A, PF</strong></td></tr>
+          <tr><td><strong><code>outlet_caps</code> Format</strong></td><td><code>65537</code> (<code>0x10001</code>) + <code>has_*</code></td><td><code>65537</code> / <code>65539</code> + <code>has_*</code></td><td>Short bits (no <code>has_*</code>): <code>0</code> disabled, <code>1</code> relay, <code>3</code> relay+meter</td></tr>
+          <tr><td><strong><code>relayctl</code> Duration Key</strong></td><td><code>period</code> (ms, &ge; 1000)</td><td><code>period</code> (ms, &ge; 1000)</td><td><code>timeout</code> (seconds, default 5)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>20-Port <code>USPPDUP</code> Mapping for mFi Devices</h3>
+      <table>
+        <thead>
+          <tr><th>UniFi Index</th><th>Physical mFi Mapping (8-Port Strip)</th><th><code>outlet_table</code> Report</th><th>Command Handling</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>1 .. 4</code></td><td><em>Unpopulated</em> (PDU USB-C ports)</td><td><code>"outlet_type": 1</code>, <strong><code>"outlet_caps": 0</code></strong>, <strong><code>"relay_state": false</code></strong></td><td>Disabled (no relay capability bit); commands ignored &amp; pushed back as <code>false</code> in <code>outlet_overrides</code>.</td></tr>
+          <tr><td><code>5 .. 12</code></td><td><strong>Physical mFi Outlets <code>1 .. 8</code></strong></td><td><strong><code>"outlet_caps": 3</code></strong>, live <code>relay_state</code>, <code>outlet_voltage</code>, <code>outlet_current</code>, <code>outlet_power</code>, <code>outlet_power_factor</code></td><td>Full ON/OFF (<code>setparam</code>), Power Cycle (<code>relayctl</code>), and local switch sync.</td></tr>
+          <tr><td><code>13 .. 20</code></td><td><em>Unpopulated</em> (extra PDU AC ports)</td><td><code>"name": "Not fitted N"</code>, <strong><code>"outlet_caps": 0</code></strong>, <strong><code>"relay_state": false</code></strong>, <code>"0.00"</code> readings</td><td>Disabled (no relay/meter capability bits); commands ignored &amp; pushed back as <code>false</code> in <code>outlet_overrides</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
     <section id="http">
-      <h2>2. HTTP Transport</h2>
+      <h2>3. HTTP Transport</h2>
 <pre>POST /inform HTTP/1.1
-Host: unifi:8080
+Host: 192.168.14.1:8080
 Accept: */*
 User-Agent: AirControl Agent v1.0
 Content-Type: application/x-binary
@@ -270,200 +308,174 @@ Content-Length: &lt;40 + len(json) + 16&gt;
 Connection: Close
 
 &lt;binary TNBU packet&gt;</pre>
-
       <table>
         <thead>
-          <tr><th>HTTP Status</th><th>Meaning</th><th>Client Behavior</th></tr>
+          <tr><th>HTTP Status</th><th>Controller State</th><th>Client Behavior</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>200 OK</code></td><td>Success; body is encrypted <code>TNBU</code> response</td><td>Decrypt with active <code>authkey</code> and handle <code>_type</code></td></tr>
-          <tr><td><code>400 Bad Request</code></td><td>Server Reject (header/MAC/tag/key mismatch)</td><td>Check 16-byte IV <code>J0</code> GHASH derivation and 40-byte AAD</td></tr>
-          <tr><td><code>404 Not Found</code></td><td>Not Adopted / forgotten by controller</td><td>Retry or revert to default key if reset</td></tr>
-          <tr><td><code>503 Service Unavailable</code></td><td>Server Busy</td><td>Retry with exponential backoff</td></tr>
+          <tr><td><code>200 OK</code></td><td>Encrypted <code>TNBU</code> response body (may be <code>Transfer-Encoding: chunked</code>)</td><td>Decrypt with active <code>authkey</code> and handle <code>_type</code></td></tr>
+          <tr><td><code>400 Bad Request</code></td><td>Server Reject (header/MAC/GCM tag mismatch)</td><td>Check 16-byte IV <code>J0</code> GHASH derivation and stored <code>authkey</code></td></tr>
+          <tr><td><code>404 Not Found</code></td><td><strong>Normal pre-adoption reply</strong> on UniFi Network 11+ (empty body), or device forgotten</td><td>Keep informing while unadopted</td></tr>
+          <tr><td><code>503 Service Unavailable</code></td><td>Controller busy / starting</td><td>Retry with backoff</td></tr>
         </tbody>
       </table>
     </section>
 
     <section id="tnbu">
-      <h2>3. Binary <code>TNBU</code> Packet Format &amp; AES-128-GCM</h2>
-      <p>
-        Every request and <code>200 OK</code> response body uses a <strong>40-byte big-endian <code>TNBU</code> header</strong> (authenticated as GCM AAD), followed immediately by the AES-128-GCM ciphertext and a 16-byte authentication tag.
-      </p>
-
+      <h2>4. Binary <code>TNBU</code> Packet Format &amp; AES-128-GCM</h2>
       <div class="pkt-grid">
-        <div class="pkt-cell pkt-aad span-4"><strong>0x00..0x03 — Magic = "TNBU" (54 4E 42 55)</strong><span>4 bytes ASCII • Part of 40-byte GCM AAD</span></div>
-        <div class="pkt-cell pkt-aad span-4"><strong>0x04..0x07 — Packet Version = 0</strong><span>uint32 big-endian • Part of 40-byte GCM AAD</span></div>
-        <div class="pkt-cell pkt-aad span-3"><strong>0x08..0x0D — Device MAC Address (6 bytes raw)</strong><span>Must match JSON "mac" &amp; response header</span></div>
+        <div class="pkt-cell pkt-aad span-4"><strong>0x00..0x03 — Magic = "TNBU" (54 4E 42 55)</strong><span>4 bytes ASCII • Authenticated in 40-byte GCM AAD</span></div>
+        <div class="pkt-cell pkt-aad span-4"><strong>0x04..0x07 — Packet Version = 0</strong><span>uint32 BE • Authenticated in 40-byte GCM AAD</span></div>
+        <div class="pkt-cell pkt-aad span-3"><strong>0x08..0x0D — Device MAC Address (6 bytes raw)</strong><span>Pinned hardware MAC matching JSON "mac"</span></div>
         <div class="pkt-cell pkt-aad"><strong>0x0E..0x0F — Flags = 0x0009</strong><span>uint16 BE (Enc | GCM)</span></div>
-        <div class="pkt-cell pkt-aad span-4"><strong>0x10..0x1F — Random IV / Nonce (16 bytes / 128 bits)</strong><span>Fresh CSPRNG nonce per packet • Used for GCM J0 derivation + AAD</span></div>
-        <div class="pkt-cell pkt-aad span-2"><strong>0x20..0x23 — Data Version = 1</strong><span>uint32 BE (1 = JSON)</span></div>
+        <div class="pkt-cell pkt-aad span-4"><strong>0x10..0x1F — Random IV / Nonce (16 bytes / 128 bits)</strong><span>Fresh CSPRNG IV per packet • Derives J0 via GHASH</span></div>
+        <div class="pkt-cell pkt-aad span-2"><strong>0x20..0x23 — Data Version = 1</strong><span>uint32 BE (1 = UTF-8 JSON)</span></div>
         <div class="pkt-cell pkt-aad span-2"><strong>0x24..0x27 — Payload Length = N + 16</strong><span>uint32 BE (Ciphertext + 16B Tag)</span></div>
-        <div class="pkt-cell pkt-ct span-4"><strong>0x28 .. 0x28+N-1 — AES-128-GCM Ciphertext (N bytes)</strong><span>Uncompressed UTF-8 JSON plaintext encrypted with active 16-byte authkey</span></div>
-        <div class="pkt-cell pkt-tag span-4"><strong>0x28+N .. 0x28+N+15 — AES-128-GCM Authentication Tag (16 bytes)</strong><span>Authenticates 40-byte header (AAD) + ciphertext</span></div>
+        <div class="pkt-cell pkt-ct span-4"><strong>0x28 .. 0x28+N-1 — AES-128-GCM Ciphertext (N bytes)</strong><span>Uncompressed JSON plaintext encrypted under active 16-byte authkey</span></div>
+        <div class="pkt-cell pkt-tag span-4"><strong>0x28+N .. 0x28+N+15 — AES-128-GCM Authentication Tag (16 bytes)</strong><span>Authenticates 40-byte header (AAD) + N-byte ciphertext</span></div>
       </div>
 
       <div class="callout warn">
-        <strong>Critical Crypto Gotcha — 16-Byte (128-Bit) GCM IV:</strong>
-        UniFi Inform v0 GCM uses a <strong>16-byte IV</strong> (not the 12-byte IV common in TLS). Per <em>NIST SP 800-38D §7.1</em>, any IV length &ne; 12 bytes derives the initial counter block via <code>J0 = GHASH_H(IV || 0^64 || be64(128))</code>.
-        Both ESP32's <code>mbedtls_gcm_crypt_and_tag(..., iv, 16, hdr, 40, ...)</code> and Python's <code>AESGCM(key).encrypt(iv_16, pt, hdr_40)</code> implement this standard automatically!
+        <strong>16-Byte GCM IV Rule (NIST SP 800-38D §7.1):</strong>
+        Because <code>len(IV) == 16 &ne; 12</code>, the initial counter block is <code>J0 = GHASH_H(IV || 0^64 || be64(128))</code>. Pre-adoption key is <code>MD5("ubnt") = ba86f2bbe107c7c57eb5f2690775c712</code>.
       </div>
-
-      <table>
-        <thead>
-          <tr><th>Field</th><th>Value</th><th>Details</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>flags</code></td><td><code>0x0009</code></td><td><code>0x0001</code> (Encrypted) | <code>0x0008</code> (AES-GCM). Compression bits <code>0x0002</code> (zlib) and <code>0x0004</code> (snappy) are <code>0</code>.</td></tr>
-          <tr><td><code>payload_len</code></td><td><code>len(JSON) + 16</code></td><td>Includes the 16-byte GCM tag; exact HTTP body size is <code>40 + payload_len</code>.</td></tr>
-          <tr><td>Pre-Adoption Key</td><td><code>ba86f2bbe107c7c57eb5f2690775c712</code></td><td>Well-known UniFi default key (<code>MD5("ubnt")</code>), used while <code>"default": true</code>.</td></tr>
-          <tr><td>Adopted Key</td><td>Controller-assigned 16 bytes</td><td>Delivered as 32 hex chars in <code>setparam</code> → <code>authkey=...</code> (encrypted under the old key).</td></tr>
-        </tbody>
-      </table>
     </section>
 
     <section id="inform-json">
-      <h2>4. Inform JSON Schema (Device → Server)</h2>
+      <h2>5. Inform JSON Schema (<code>USPPDUP</code> Metered Mode)</h2>
 <pre>{
   "bootrom_version": "2.0.6-2.0.17-1",
-  "cfgversion": "",
-  "connect_request_ip": "192.168.14.113",
-  "connect_request_port": "49152",
-  "default": true,
-  "hostname": "ESP32-Strip",
+  "cfgversion": "f4df823ab51ceb06",
+  "connect_request_ip": "",
+  "connect_request_port": "",
+  "default": false,
+  "hostname": "mPower-GPL",
   "if_table": [],
-  "inform_url": "http://192.168.14.10:8080/inform",
-  "inform_ip": "192.168.14.10",
-  "ip": "192.168.14.113",
+  "inform_url": "http://192.168.14.1:8080/inform",
+  "inform_ip": "192.168.14.1",
+  "ip": "192.168.14.165",
   "isolated": false,
   "locating": false,
+  "internet": true,
   "mac": "44:d9:e7:dc:0a:3f",
-  "model": "UP6",
-  "model_display": "UniFi Smart Power 6-Port Power Strip",
-  "radio_table": [],
-  "required_version": "2.1.3",
+  "model": "USPPDUP",
+  "model_display": "USP PDU Pro",
+  "required_version": "5.28.0",
   "serial": "44D9E7DC0A3F",
-  "state": 2,
-  "time": 1734410000,
+  "state": 4,
+  "_default_key": false,
+  "time": 1798009801,
   "uplink": "eth0",
-  "uptime": 1245,
-  "vap_table": [],
-  "version": "2.2.6.946",
-  "sys_stats": { "mem_total": 327680, "mem_used": 112000 },
+  "uptime": 25620,
+  "version": "7.2.123.16565",
+  "sys_stats": { "mem_total": 29294592, "mem_used": 17141760 },
   "outlet_enabled": true,
   "board_rev": 1,
   "hw_caps": 128,
   "country_code": 840,
   "inform_as_notif": false,
-  "rssi": -45,
   "manufacturer_id": 4,
   "outlet_table": [
+    { "index": 1, "name": "USB Outlet 1", "relay_state": false, "outlet_caps": 0, "outlet_type": 1 },
+    "... indices 2..4 (USB, outlet_caps: 0, relay_state: false) ...",
     {
-      "index": 1,
-      "has_relay": true,
-      "has_metering": true,
+      "index": 5,
+      "name": "Outlet 1",
       "relay_state": true,
-      "outlet_caps": 65537,
-      "outlet_voltage": "120.45",
-      "outlet_current": "0.512",
-      "outlet_power": "58.90",
+      "outlet_caps": 3,
+      "outlet_voltage": "117.75",
+      "outlet_current": "0.352",
+      "outlet_power": "39.80",
       "outlet_power_factor": "0.96"
+    },
+    "... indices 6..12 (physical outlets 2..8, outlet_caps: 3) ...",
+    {
+      "index": 20,
+      "name": "Not fitted 20",
+      "relay_state": false,
+      "outlet_caps": 0,
+      "outlet_voltage": "0.00",
+      "outlet_current": "0.000",
+      "outlet_power": "0.00",
+      "outlet_power_factor": "0.00"
     }
-  ]
+  ],
+  "outlet_ac_power_budget": "1875.000",
+  "outlet_ac_power_consumption": "39.800",
+  "ethernet_table": [{ "mac": "44:d9:e7:dc:0a:3f", "name": "eth0", "num_port": 1 }],
+  "port_table": [{
+    "port_idx": 1, "ifname": "eth0", "name": "Port 1", "media": "FE",
+    "poe_caps": 0, "is_uplink": true, "up": true, "speed": 100, "full_duplex": true
+  }]
 }</pre>
-
-      <table>
-        <thead>
-          <tr><th>Field</th><th>Verified Constant / Type</th><th>Notes</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>model</code></td><td><code>"UP6"</code> (or <code>"UP1"</code>, <code>"USPPDUPro"</code>)</td><td>Selects the UniFi UI device profile and outlet controls.</td></tr>
-          <tr><td><code>hw_caps</code></td><td><code>128</code> (<code>0x80</code>)</td><td>Verified from UP6 v2.2.6 binary.</td></tr>
-          <tr><td><code>outlet_caps</code></td><td><code>65537</code> (<code>0x00010001</code>)</td><td>Switched AC outlet (<code>0x10000</code> AC | <code>0x1</code> Relay). USB bank uses <code>131073</code> (<code>0x00020001</code>).</td></tr>
-          <tr><td><code>has_metering</code></td><td><code>false</code> or <code>true</code></td><td>Stock UP6 reports <code>false</code>. Set <code>true</code> and include voltage/current/power/PF strings if your hardware has sensors (PL7223, HLW8032, INA219, PZEM-004T).</td></tr>
-          <tr><td><code>cfgversion</code></td><td><code>""</code> or 16 hex chars</td><td>Echo back the controller's <code>cfgversion</code> once adopted so it stops re-sending <code>setparam</code>.</td></tr>
-        </tbody>
-      </table>
     </section>
 
     <section id="resp-json">
-      <h2>5. Server Commands (Server → Device)</h2>
-      <h3>A. Keepalive (<code>noop</code>)</h3>
-<p><strong>Checked against UniFi Network 11.1.61 (2026-12-17):</strong> before adoption the controller answers HTTP 404 with no body (not <code>200 noop</code>); outlet states arrive as <code>enabled</code>/<code>disabled</code>; STUN did not answer, so commands arrive only in inform replies; "Forget" arrives as a reply of type <code>setdefault</code>. See the Markdown version for the full list.</p>
-<pre>{"_type": "noop", "interval": 10}</pre>
-
-      <h3>B. Adoption, Configuration &amp; Relay Control (<code>setparam</code>)</h3>
+      <h2>6. Server Responses &amp; Commands (Server → Device)</h2>
+      <h3>A. <code>setparam</code> (Provisioning &amp; Outlet ON/OFF)</h3>
+      <p>
+        UniFi Network 11 sends <code>outlet.&lt;N&gt;.relay_state=enabled|disabled</code> inside a newline-delimited <code>system_cfg</code> string, emitting <strong>all outlets on every click</strong>:
+      </p>
 <pre>{
   "_type": "setparam",
+  "cfgversion": "f4df823ab51ceb06",
   "interval": 10,
-  "mgmt_cfg": [
-    "authkey=0123456789abcdef0123456789abcdef",
-    "cfgversion=1122334455667788",
-    "inform_url=http://192.168.14.10:8080/inform",
-    "stun_url=stun://192.168.14.10:3478",
-    "led_enabled=true",
-    "outlet.status=enabled",
-    "outlet.1.relay_state=disabled",
-    "outlet.2.relay_state=enabled"
-  ]
+  "mgmt_cfg": "cfgversion=f4df823ab51ceb06\nled_enabled=true\nstun_url=stun://192.168.14.1:3478/\n",
+  "system_cfg": "outlet.status=enabled\noutlet.1.relay_state=disabled\n...\noutlet.5.relay_state=enabled\n...\noutlet.20.relay_state=disabled\n"
 }</pre>
-      <p>After persisting <code>authkey</code> and <code>cfgversion</code> and applying relay states, send an immediate confirmation inform with <code>"inform_as_notif": true, "notif_reason": "setparam"</code>.</p>
 
-      <h3>C. Immediate Actions (<code>cmd</code>)</h3>
+      <h3>B. <code>cmd</code> &amp; Top-Level Action Types</h3>
       <table>
         <thead>
-          <tr><th><code>cmd</code></th><th>Key Parameters</th><th>Required Action</th></tr>
+          <tr><th>Command (<code>cmd</code> or <code>_type</code>)</th><th>Parameters</th><th>Device Action</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>"relayctl"</code></td><td><code>action</code> (<code>once</code>|<code>continue</code>|<code>stop</code>), <code>period</code> (&ge;1000 ms), <code>outlet_table: [{"index": N}]</code></td><td>Turn target outlet(s) OFF for <code>period</code> ms then back ON</td></tr>
-          <tr><td><code>"set-locate"</code> / <code>"unset-locate"</code></td><td>—</td><td>Blink/restore device LED and update <code>locating</code> boolean</td></tr>
-          <tr><td><code>"reboot"</code></td><td>—</td><td>Reboot microcontroller / Linux system</td></tr>
-          <tr><td><code>"setdefault"</code></td><td>—</td><td>Erase stored <code>authkey</code> &amp; <code>cfgversion</code>; revert to default key &amp; <code>default: true</code></td></tr>
-          <tr><td><code>"upgrade"</code></td><td><code>url</code></td><td>Optional OTA download URL</td></tr>
+          <tr><td><code>"set-adopt"</code></td><td><code>key</code> (32-hex), <code>uri</code></td><td>Persist new 16-byte <code>authkey</code>, set <code>adopted = true</code>, re-inform immediately</td></tr>
+          <tr><td><code>"relayctl"</code></td><td><code>outlet_table: [{"index": N}]</code>, <code>timeout</code> (s) or <code>period</code> (ms), <code>action</code></td><td>Non-blocking power-cycle: turn mapped physical outlet OFF for duration, then restore ON</td></tr>
+          <tr><td><code>"set-locate"</code> / <code>"locate"</code></td><td>—</td><td>Blink status LED and report <code>"locating": true</code></td></tr>
+          <tr><td><code>"unset-locate"</code> / <code>"unlocate"</code></td><td>—</td><td>Restore status LED and report <code>"locating": false</code></td></tr>
+          <tr><td><code>"reboot"</code></td><td><code>reboot_type</code></td><td>Restore any mid-cycle relay ON and reboot</td></tr>
+          <tr><td><code>"setdefault"</code></td><td>—</td><td>Forget/unadopt: delete saved state, revert to <code>MD5("ubnt")</code> &amp; <code>default: true</code></td></tr>
+          <tr><td><code>"upgrade"</code></td><td><code>url</code></td><td>Blocked in <code>mfi-mcalite</code> to protect AR9331 hardware from vendor OTA binaries</td></tr>
         </tbody>
       </table>
     </section>
 
     <section id="stun">
-      <h2>6. RFC 5389 STUN Push Wakeups (UDP Port 3478)</h2>
-      <p>STUN gives you sub-second UI responsiveness without rapid HTTP polling:</p>
+      <h2>7. RFC 5389 STUN Push Wakeups (UDP Port 3478)</h2>
       <ol>
         <li>Bind a persistent UDP socket on ephemeral local port <code>0</code>.</li>
-        <li>Every <strong>30 seconds</strong>, send a 20-byte RFC 5389 Binding Request to <code>stun_url</code> (default UDP <code>3478</code>):
-          <code>[0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xA4, 0x42, txid[12]]</code>.</li>
-        <li>On receiving Binding Response (<code>0x0101</code>) with matching <code>txid</code>, decode attribute <code>0x0020</code> (<code>XOR-MAPPED-ADDRESS</code>, IPv4 family <code>0x01</code>):
-          <code>port = be16(val[2..3]) ^ 0x2112</code>, <code>ip = be32(val[4..7]) ^ 0x2112A442</code>. Report these as <code>connect_request_ip</code> and <code>connect_request_port</code> in <code>/inform</code>.</li>
-        <li>When an unsolicited UDP packet arrives on that socket (e.g., Binding Indication <code>0x0011</code> or mismatched <code>txid</code>), immediately fire <code>POST /inform</code> with <code>"inform_as_notif": true, "notif_reason": "stun"</code>.</li>
+        <li>Every <strong>30 seconds</strong>, send a 20-byte Binding Request <code>[0x00,0x01, 0x00,0x00, 0x21,0x12,0xA4,0x42, txid[12]]</code> to <code>stun_url</code>.</li>
+        <li>From Binding Response (<code>0x0101</code>), decode <code>XOR-MAPPED-ADDRESS</code> (<code>0x0020</code>) and report <code>connect_request_ip</code> / <code>connect_request_port</code>.</li>
+        <li>On any unsolicited UDP packet from the STUN server, fire an immediate <code>POST /inform</code> with <code>"inform_as_notif": true, "notif_reason": "stun"</code>.</li>
       </ol>
     </section>
 
     <section id="openwrt">
-      <h2>7. OpenWrt mFi GPL Firmware Usage (<code>mfi-mcalite</code>)</h2>
+      <h2>8. OpenWrt <code>mfi-mcalite</code> Architecture</h2>
       <p>
-        Our OpenWrt GPL firmware ships with <code>/usr/sbin/mfi-mcalite</code>, managed by <code>procd</code> via <code>/etc/init.d/mfi-mcalite</code> and configured in <code>/etc/config/mfi</code>:
+        <code>mfi-mcalite</code> never accesses <code>/proc/power/*</code> directly: it reads atomic telemetry from <code>mfid</code>'s tmpfs KV store (<code>/var/run/mfi-cache.kv</code>) and sends switch requests over <code>/var/run/mfid.sock</code> so user locks and over-current trip latches are always enforced. Local changes (Web UI, CLI, cron, trip) are detected automatically within one poll tick.
       </p>
 <pre>uci set mfi.unifi.enabled='1'
-uci set mfi.unifi.inform_url='http://192.168.14.10:8080/inform'
-uci set mfi.unifi.model='UP6'
+uci set mfi.unifi.inform_url='http://192.168.14.1:8080/inform'
+uci set mfi.unifi.model='USPPDUP'   # or 'UP6' / 'UP1'
 uci set mfi.unifi.metering='1'
+uci set mfi.unifi.interval='5'
 uci commit mfi
 /etc/init.d/mfi-mcalite restart
 
-# Inspect live adoption state, STUN mapping, and last HTTP status:
 cat /var/run/mfi-mcalite.status</pre>
-      <p>
-        Persistent adoption credentials are stored in <code>/etc/mfi/mcalite.state</code>. Toggling an outlet locally via <code>/cgi-bin/mfi-api</code> sends <code>SIGUSR1</code> to <code>mfi-mcalite</code> for an instant controller update.
-      </p>
     </section>
 
     <section id="esp32">
-      <h2>8. Drop-In ESP32 Reference Implementation (Arduino-ESP32 / ESP-IDF)</h2>
+      <h2>9. ESP32 Reference Implementation (UniFi Network 11 Ready)</h2>
       <p>
-        Uses ESP32's built-in hardware-accelerated <code>mbedtls/gcm.h</code>, <code>WiFi</code>, <code>WiFiUdp</code>, and NVS <code>Preferences</code> (zero external libraries needed).
+        Supports <code>UP1</code>, <code>UP6</code>, and <code>USPPDUP</code>, parses multi-line <code>system_cfg</code> with <code>enabled</code>/<code>disabled</code> values, handles <code>set-adopt</code> &amp; <code>setdefault</code>, and uses non-blocking <code>relayctl</code> timers.
       </p>
       <div class="copy-wrap">
         <button class="copy-btn" onclick="copyCode()">Copy Sketch</button>
 <pre id="esp32-code">/*
- * esp32_unifi_mcalite.ino - Connect any ESP32 relay board to a UniFi Network Server
+ * esp32_unifi_mcalite.ino - Adopt any ESP32 socket or power strip into UniFi Network 11+
  * License: GPL-2.0-or-later
  * Dependencies: Built-in ESP32 WiFi, WiFiUdp, Preferences, mbedtls/gcm.h
  */
@@ -473,16 +485,14 @@ cat /var/run/mfi-mcalite.status</pre>
 #include &lt;mbedtls/gcm.h&gt;
 #include &lt;esp_system.h&gt;
 
-/* --- User Configuration --- */
 static const char* WIFI_SSID   = "YOUR_WIFI_SSID";
 static const char* WIFI_PASS   = "YOUR_WIFI_PASSWORD";
-static const char* DEFAULT_URL = "http://192.168.14.10:8080/inform";
-static const char* MODEL_CODE  = "UP6";      // "UP6" (6-port) or "UP1" (1-port)
+static const char* DEFAULT_URL = "http://192.168.14.1:8080/inform";
+static const char* MODEL_CODE  = "UP6";   // "UP1", "UP6", or "USPPDUP"
 static const int   RELAY_PINS[] = { 16, 17, 18, 19, 21, 22 };
 static const int   NUM_OUTLETS  = sizeof(RELAY_PINS) / sizeof(RELAY_PINS[0]);
 static const bool  RELAY_ACTIVE_HIGH = true;
 
-/* Well-known UniFi pre-adoption key: MD5("ubnt") */
 static const uint8_t DEFAULT_KEY[16] = {
   0xba, 0x86, 0xf2, 0xbb, 0xe1, 0x07, 0xc7, 0xc5,
   0x7e, 0xb5, 0xf2, 0x69, 0x07, 0x75, 0xc7, 0x12
@@ -491,15 +501,18 @@ static const uint8_t DEFAULT_KEY[16] = {
 Preferences prefs;
 WiFiUDP stunUdp;
 uint8_t devMac[6], authKey[16], stunTxId[12];
-bool adopted = false;
+bool adopted = false, immediateInform = true;
 bool relayState[8] = { true, true, true, true, true, true, true, true };
+uint32_t cycleRestoreAtMs[8] = { 0 };
 String cfgVersion = "", informUrl = DEFAULT_URL, stunHost = "", mappedIp = "", notifReason = "";
 uint16_t stunPort = 3478, mappedPort = 0;
-uint32_t informIntervalMs = 10000, lastInformMs = 0, lastStunMs = 0;
-bool immediateInform = true;
+uint32_t pollIntervalMs = 5000, lastInformMs = 0, lastStunMs = 0;
+
+static bool isPdu()   { return strcmp(MODEL_CODE, "USPPDUP") == 0; }
+static int  idxBase() { return isPdu() ? 4 : 0; }
 
 static void putBE16(uint8_t* p, uint16_t v) { p[0] = v &gt;&gt; 8; p[1] = v &amp; 0xFF; }
-static void putBE32(uint8_t* p, uint32_t v) {
+static void putBE32(uint8_t* p, uint16_t v) {
   p[0] = (v &gt;&gt; 24) &amp; 0xFF; p[1] = (v &gt;&gt; 16) &amp; 0xFF;
   p[2] = (v &gt;&gt; 8) &amp; 0xFF;  p[3] = v &amp; 0xFF;
 }
@@ -508,23 +521,34 @@ static uint32_t getBE32(const uint8_t* p) {
   return (uint32_t(p[0]) &lt;&lt; 24) | (uint32_t(p[1]) &lt;&lt; 16) | (uint32_t(p[2]) &lt;&lt; 8) | p[3];
 }
 
-static void applyRelay(int idx1Based, bool on) {
-  if (idx1Based &lt; 1 || idx1Based &gt; NUM_OUTLETS) return;
-  relayState[idx1Based - 1] = on;
-  digitalWrite(RELAY_PINS[idx1Based - 1], (on == RELAY_ACTIVE_HIGH) ? HIGH : LOW);
+static bool parseHexKey(const String&amp; hex, uint8_t out[16]) {
+  if (hex.length() &lt; 32) return false;
+  for (int i = 0; i &lt; 16; i++) {
+    char b[3] = { hex[i * 2], hex[i * 2 + 1], 0 };
+    char* end = nullptr;
+    unsigned long v = strtoul(b, &amp;end, 16);
+    if (end != b + 2) return false;
+    out[i] = (uint8_t)v;
+  }
+  return true;
+}
+
+static void applyRelay(int hwIdx1Based, bool on) {
+  if (hwIdx1Based &lt; 1 || hwIdx1Based &gt; NUM_OUTLETS) return;
+  relayState[hwIdx1Based - 1] = on;
+  digitalWrite(RELAY_PINS[hwIdx1Based - 1], (on == RELAY_ACTIVE_HIGH) ? HIGH : LOW);
 }
 
 static size_t tnbuEncode(const uint8_t* pt, size_t ptLen, uint8_t* out) {
   uint8_t iv[16];
   esp_fill_random(iv, sizeof(iv));
-
   out[0] = 'T'; out[1] = 'N'; out[2] = 'B'; out[3] = 'U';
   putBE32(out + 4, 0);
   memcpy(out + 8, devMac, 6);
-  putBE16(out + 14, 0x0009);           // FLAG_ENCRYPTED | FLAG_ENCRYPTED_GCM
-  memcpy(out + 16, iv, 16);            // 16-byte IV
-  putBE32(out + 32, 1);                // data version = 1 (JSON)
-  putBE32(out + 36, ptLen + 16);       // ciphertext + 16-byte GCM tag
+  putBE16(out + 14, 0x0009);
+  memcpy(out + 16, iv, 16);
+  putBE32(out + 32, 1);
+  putBE32(out + 36, ptLen + 16);
 
   mbedtls_gcm_context gcm;
   mbedtls_gcm_init(&amp;gcm);
@@ -590,10 +614,8 @@ static void pollStun() {
   if (n &lt; 20 || getBE32(buf + 4) != 0x2112A442) return;
 
   uint16_t mtype = getBE16(buf + 0);
-  if (mtype == 0x0011 || memcmp(buf + 8, stunTxId, 12) != 0) {
-    notifReason = "stun";
-    immediateInform = true;
-    return;
+  if (mtype == 0x0011 || mtype == 0x0001 || memcmp(buf + 8, stunTxId, 12) != 0) {
+    notifReason = "stun"; immediateInform = true; return;
   }
   if (mtype == 0x0101) {
     uint16_t mlen = getBE16(buf + 2);
@@ -624,51 +646,74 @@ static String buildInformJson(const String&amp; serverIp) {
   snprintf(serStr, sizeof(serStr), "%02X%02X%02X%02X%02X%02X",
            devMac[0], devMac[1], devMac[2], devMac[3], devMac[4], devMac[5]);
 
+  bool pdu = isPdu();
+  int base = idxBase();
   String j = "{";
   j += "\"bootrom_version\":\"2.0.6-2.0.17-1\",";
   j += "\"cfgversion\":\"" + cfgVersion + "\",";
   j += "\"connect_request_ip\":\"" + mappedIp + "\",";
   j += "\"connect_request_port\":\"" + (mappedPort ? String(mappedPort) : String("")) + "\",";
   j += "\"default\":" + String(adopted ? "false" : "true") + ",";
-  j += "\"hostname\":\"ESP32-Strip\",\"if_table\":[],\"radio_table\":[],\"vap_table\":[],";
+  j += "\"hostname\":\"ESP32-SmartPower\",\"if_table\":[],";
+  if (!pdu) j += "\"radio_table\":[],\"vap_table\":[],\"rssi\":" + String(WiFi.RSSI()) + ",";
   j += "\"inform_url\":\"" + informUrl + "\",\"inform_ip\":\"" + serverIp + "\",";
   j += "\"ip\":\"" + WiFi.localIP().toString() + "\",\"isolated\":false,\"locating\":false,";
   j += "\"mac\":\"" + String(macStr) + "\",\"model\":\"" + String(MODEL_CODE) + "\",";
-  j += "\"model_display\":\"UniFi Smart Power 6-Port Power Strip\",";
-  j += "\"required_version\":\"2.1.3\",\"serial\":\"" + String(serStr) + "\",";
-  j += "\"state\":2,\"uplink\":\"eth0\",\"uptime\":" + String(millis() / 1000) + ",";
-  j += "\"time\":" + String(millis() / 1000) + ",\"version\":\"2.2.6.946\",";
+  j += String("\"model_display\":\"") + (pdu ? "USP PDU Pro" : "UniFi Smart Power 6-Port Power Strip") + "\",";
+  j += String("\"required_version\":\"") + (pdu ? "5.28.0" : "2.1.3") + "\",";
+  j += "\"serial\":\"" + String(serStr) + "\",";
+  if (pdu) j += String("\"state\":") + (adopted ? "4" : "1") + ",\"_default_key\":" + (adopted ? "false" : "true") + ",";
+  else     j += "\"state\":2,";
+  j += "\"uplink\":\"eth0\",\"uptime\":" + String(millis() / 1000) + ",\"time\":" + String(millis() / 1000) + ",";
+  j += String("\"version\":\"") + (pdu ? "7.2.123.16565" : "2.2.6.946") + "\",";
   j += "\"sys_stats\":{\"mem_total\":" + String(ESP.getHeapSize()) +
        ",\"mem_used\":" + String(ESP.getHeapSize() - ESP.getFreeHeap()) + "},";
   j += "\"outlet_enabled\":true,\"board_rev\":1,\"hw_caps\":128,\"country_code\":840,\"manufacturer_id\":4,";
-  j += "\"rssi\":" + String(WiFi.RSSI()) + ",";
   j += "\"inform_as_notif\":" + String(notifReason.length() ? "true" : "false") + ",";
   if (notifReason.length()) j += "\"notif_reason\":\"" + notifReason + "\",";
   j += "\"outlet_table\":[";
+  for (int i = 1; pdu &amp;&amp; i &lt;= 4; i++)
+    j += "{\"index\":" + String(i) + ",\"name\":\"USB Outlet " + String(i) +
+         "\",\"relay_state\":false,\"outlet_caps\":0,\"outlet_type\":1},";
   for (int i = 0; i &lt; NUM_OUTLETS; i++) {
     if (i &gt; 0) j += ",";
-    j += "{\"index\":" + String(i + 1) +
-         ",\"has_relay\":true,\"has_metering\":false,\"relay_state\":" +
-         String(relayState[i] ? "true" : "false") + ",\"outlet_caps\":65537}";
+    if (pdu)
+      j += "{\"index\":" + String(i + 1 + base) + ",\"name\":\"Outlet " + String(i + 1) +
+           "\",\"relay_state\":" + String(relayState[i] ? "true" : "false") +
+           ",\"outlet_caps\":3,\"outlet_voltage\":\"120.00\",\"outlet_current\":\"0.000\","
+           "\"outlet_power\":\"0.00\",\"outlet_power_factor\":\"0.00\"}";
+    else
+      j += "{\"index\":" + String(i + 1) + ",\"has_relay\":true,\"has_metering\":false,\"relay_state\":" +
+           String(relayState[i] ? "true" : "false") + ",\"outlet_caps\":65537}";
   }
-  j += "]}";
+  for (int i = base + NUM_OUTLETS + 1; pdu &amp;&amp; i &lt;= 20; i++)
+    j += ",{\"index\":" + String(i) + ",\"name\":\"Not fitted " + String(i) +
+         "\",\"relay_state\":false,\"outlet_caps\":0,\"outlet_voltage\":\"0.00\","
+         "\"outlet_current\":\"0.000\",\"outlet_power\":\"0.00\",\"outlet_power_factor\":\"0.00\"}";
+  j += "]";
+  if (pdu) {
+    j += ",\"outlet_ac_power_budget\":\"1875.000\",\"outlet_ac_power_consumption\":\"0.000\"";
+    j += ",\"ethernet_table\":[{\"mac\":\"" + String(macStr) + "\",\"name\":\"eth0\",\"num_port\":1}]";
+    j += ",\"port_table\":[{\"port_idx\":1,\"ifname\":\"eth0\",\"name\":\"Port 1\",\"media\":\"FE\","
+         "\"poe_caps\":0,\"is_uplink\":true,\"up\":true,\"speed\":100,\"full_duplex\":true}]";
+  }
+  j += "}";
   return j;
 }
 
-static void handleKv(const String&amp; kv) {
+static void handleKvLine(String kv) {
+  kv.trim();
   int eq = kv.indexOf('=');
   if (eq &lt;= 0) return;
   String k = kv.substring(0, eq), v = kv.substring(eq + 1);
 
-  if (k == "authkey" &amp;&amp; v.length() == 32) {
-    for (int i = 0; i &lt; 16; i++)
-      authKey[i] = (uint8_t)strtoul(v.substring(i * 2, i * 2 + 2).c_str(), nullptr, 16);
+  if (k == "authkey" &amp;&amp; parseHexKey(v, authKey)) {
     adopted = true;
     prefs.putBytes("authkey", authKey, 16);
     prefs.putBool("adopted", true);
-  } else if (k == "cfgversion") {
+  } else if (k == "cfgversion" &amp;&amp; v.length() == 16) {
     cfgVersion = v; prefs.putString("cfgver", cfgVersion);
-  } else if (k == "inform_url" &amp;&amp; v.length()) {
+  } else if (k == "inform_url" &amp;&amp; v.startsWith("http://")) {
     informUrl = v; prefs.putString("inform", informUrl);
   } else if (k == "stun_url") {
     String dummy;
@@ -677,9 +722,51 @@ static void handleKv(const String&amp; kv) {
     prefs.putUShort("stun_p", stunPort);
     sendStunBinding();
   } else if (k.startsWith("outlet.") &amp;&amp; k.endsWith(".relay_state")) {
-    int idx = k.substring(7, k.indexOf('.', 7)).toInt();
-    applyRelay(idx, v == "true" || v == "1");
+    int idx = k.substring(7, k.indexOf('.', 7)).toInt() - idxBase();
+    if (idx &gt;= 1 &amp;&amp; idx &lt;= NUM_OUTLETS) {
+      if (v == "enabled" || v == "true" || v == "on" || v == "1") {
+        cycleRestoreAtMs[idx - 1] = 0; applyRelay(idx, true);
+      } else if (v == "disabled" || v == "false" || v == "off" || v == "0") {
+        cycleRestoreAtMs[idx - 1] = 0; applyRelay(idx, false);
+      }
+    }
   }
+}
+
+static void parseSetparam(const String&amp; resp) {
+  int i = 0, n = resp.length();
+  while (i &lt; n) {
+    if (resp[i++] != '"') continue;
+    String s = "";
+    while (i &lt; n &amp;&amp; resp[i] != '"') {
+      char c = resp[i++];
+      if (c == '\\' &amp;&amp; i &lt; n) {
+        char e = resp[i++];
+        if (e == 'n') c = '\n';
+        else if (e == 'r') c = '\r';
+        else if (e == 't') c = '\t';
+        else c = e;
+      }
+      s += c;
+    }
+    i++;
+    if (s.indexOf('=') &lt;= 0) continue;
+    int start = 0;
+    while (start &lt; (int)s.length()) {
+      int nl = s.indexOf('\n', start);
+      if (nl &lt; 0) nl = s.length();
+      handleKvLine(s.substring(start, nl));
+      start = nl + 1;
+    }
+  }
+}
+
+static String extractJsonStr(const String&amp; j, const char* key) {
+  int k = j.indexOf(String("\"") + key + "\"");
+  if (k &lt; 0) return "";
+  int q1 = j.indexOf('"', j.indexOf(':', k) + 1);
+  int q2 = (q1 &gt;= 0) ? j.indexOf('"', q1 + 1) : -1;
+  return (q1 &gt;= 0 &amp;&amp; q2 &gt; q1) ? j.substring(q1 + 1, q2) : "";
 }
 
 static void sendInform() {
@@ -689,7 +776,7 @@ static void sendInform() {
   if (!client.connect(host.c_str(), port, 5000)) return;
 
   String json = buildInformJson(client.remoteIP().toString());
-  static uint8_t txBuf[4096], rxBuf[4096];
+  static uint8_t txBuf[8192], rxBuf[8192];
   size_t txLen = tnbuEncode((const uint8_t*)json.c_str(), json.length(), txBuf);
 
   client.printf("POST %s HTTP/1.1\r\nHost: %s:%u\r\nAccept: */*\r\n"
@@ -711,32 +798,50 @@ static void sendInform() {
     if (client.available()) rxBuf[rxLen++] = client.read();
   client.stop();
 
-  static char decJson[4096];
+  static char decJson[8192];
   if (tnbuDecode(rxBuf, rxLen, decJson, sizeof(decJson)) != 0) return;
 
   notifReason = "";
   String resp(decJson);
-  if (resp.indexOf("\"_type\":\"setparam\"") &gt;= 0 || resp.indexOf("\"_type\": \"setparam\"") &gt;= 0) {
-    int pos = 0;
-    while ((pos = resp.indexOf('"', pos)) &gt;= 0) {
-      int end = resp.indexOf('"', pos + 1);
-      if (end &lt; 0) break;
-      String tok = resp.substring(pos + 1, end);
-      if (tok.indexOf('=') &gt; 0 &amp;&amp; tok.indexOf('\n') &lt; 0) handleKv(tok);
-      pos = end + 1;
-    }
+  String rtype = extractJsonStr(resp, "_type");
+  String cmd   = extractJsonStr(resp, "cmd");
+
+  if (rtype == "setparam") {
+    parseSetparam(resp);
     notifReason = "setparam";
     immediateInform = true;
-  } else if (resp.indexOf("\"setdefault\"") &gt;= 0) {
+  } else if (cmd == "set-adopt") {
+    if (parseHexKey(extractJsonStr(resp, "key"), authKey)) {
+      adopted = true;
+      prefs.putBytes("authkey", authKey, 16);
+      prefs.putBool("adopted", true);
+      String uri = extractJsonStr(resp, "uri");
+      if (uri.startsWith("http://")) { informUrl = uri; prefs.putString("inform", informUrl); }
+      immediateInform = true;
+    }
+  } else if (rtype == "setdefault" || cmd == "setdefault") {
     prefs.clear(); adopted = false; memcpy(authKey, DEFAULT_KEY, 16);
     cfgVersion = ""; informUrl = DEFAULT_URL; immediateInform = true;
-  } else if (resp.indexOf("\"relayctl\"") &gt;= 0) {
+  } else if (rtype == "reboot" || cmd == "reboot") {
+    ESP.restart();
+  } else if (cmd == "relayctl") {
+    uint32_t offMs = 5000;
+    int tPos = resp.indexOf("\"timeout\"");
+    int pPos = resp.indexOf("\"period\"");
+    if (tPos &gt;= 0) offMs = max(1L, resp.substring(resp.indexOf(':', tPos) + 1).toInt()) * 1000UL;
+    else if (pPos &gt;= 0) offMs = max(1000L, resp.substring(resp.indexOf(':', pPos) + 1).toInt());
+
     int idxPos = resp.indexOf("\"index\"");
-    if (idxPos &gt;= 0) {
-      int idx = resp.substring(resp.indexOf(':', idxPos) + 1).toInt();
-      applyRelay(idx, false); delay(2000); applyRelay(idx, true);
-      notifReason = "event"; immediateInform = true;
+    while (idxPos &gt;= 0) {
+      int hwIdx = resp.substring(resp.indexOf(':', idxPos) + 1).toInt() - idxBase();
+      if (hwIdx &gt;= 1 &amp;&amp; hwIdx &lt;= NUM_OUTLETS) {
+        applyRelay(hwIdx, false);
+        cycleRestoreAtMs[hwIdx - 1] = millis() + offMs;
+      }
+      idxPos = resp.indexOf("\"index\"", idxPos + 7);
     }
+    notifReason = "event";
+    immediateInform = true;
   }
 }
 
@@ -761,8 +866,17 @@ void setup() {
 
 void loop() {
   pollStun();
-  if (stunHost.length() &amp;&amp; millis() - lastStunMs &gt; 30000) sendStunBinding();
-  if (immediateInform || millis() - lastInformMs &gt;= informIntervalMs) {
+  uint32_t now = millis();
+  for (int i = 0; i &lt; NUM_OUTLETS; i++) {
+    if (cycleRestoreAtMs[i] &amp;&amp; (int32_t)(now - cycleRestoreAtMs[i]) &gt;= 0) {
+      cycleRestoreAtMs[i] = 0;
+      applyRelay(i + 1, true);
+      notifReason = "event";
+      immediateInform = true;
+    }
+  }
+  if (stunHost.length() &amp;&amp; now - lastStunMs &gt; 30000) sendStunBinding();
+  if (immediateInform || now - lastInformMs &gt;= pollIntervalMs) {
     immediateInform = false; sendInform(); lastInformMs = millis();
   }
   delay(20);

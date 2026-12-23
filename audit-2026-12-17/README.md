@@ -3,7 +3,13 @@
 Scope: `openwrt/package/mfi/` (daemon, CLI, web API, web page, UniFi agent, kernel module) and the
 device, an mFi mPower Pro US 8-port. Reviewed as a third party; everything was tested on the real strip.
 
-## Status on 2026-12-18, 14:45
+## Status on 2026-12-23
+
+- **Strip back online and adopted:** `192.168.14.165` (`http://mfi-dc0a3f.local/`, MAC `44:d9:e7:dc:0a:3f`) is running stably on both wired LAN and backup Wi-Fi (`phy0-sta0`), adopted in **UniFi Network 11.1.61** as `USPPDUP` (`HTTP 200`).
+- **Unpopulated `USPPDUP` ports disabled:** USB ports `1–4` and AC ports `13–20` now report `outlet_caps: 0` (no relay/meter capability) and `relay_state: false`, and are pushed back as `false` in `outlet_overrides` (verified on `192.168.14.165` and in `pinned/usr/sbin/mfi-mcalite`).
+- **Git repository & overlay:** Full clean-room GPL OpenWrt overlay (`openwrt-overlay/`) and patches (`openwrt-patches/`) are tracked in git and pushed to `https://github.com/siujacky/unifi-mfi-socket`.
+
+## Earlier status on 2026-12-18, 14:45
 
 **The strip is off the network.** An install at 14:28 was accepted and the strip did not come back (F9 in
 `01-PROBLEMS.md`). It needs a power cycle, and TFTP recovery if that does not help

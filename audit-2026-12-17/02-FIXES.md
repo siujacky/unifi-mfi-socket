@@ -89,6 +89,16 @@ Source only: not built, not installed, not verified on the strip.
 Not changed: mfi-netmgr still does not take the scan lock (it would close the last short races with the web
 page's scan), and restoring a backup from before the fifth round brings back the 60 s script limit (B18).
 
+## Seventh round (2026-12-22 / 2026-12-23, `USPPDUP` disabled ports & documentation)
+
+Built for MIPS (`ath79/tiny`), deployed to `192.168.14.165` (`pinned/usr/sbin/mfi-mcalite`), and verified against the live UniFi Network `11.1.61` controller (`HTTP 200`, `adopted: true`).
+
+| File | What changed | Problems |
+|---|---|---|
+| `mfi-tools/src/unifi_proto.c` | Unpopulated `USPPDUP` ports (`1..4` USB and `(5+N)..20` AC) now report `outlet_caps: 0` (no relay or meter capability bit) with `relay_state: false`, and are included as `relay_state: false` in `outlet_overrides`. | D10 |
+| `mfi-tools/src/mfi-mcalite.c` | Tracks detected hardware outlet count (`hw_outlets`); ignores `setparam` / `relayctl` outside `1..hw_outlets` and pushes `outlet_overrides` back as `false` if the controller sends `enabled` for any disabled port (`1..4` or `13..20`). | D10 |
+| `README.md`, `docs/unifi-mcalite-protocol.md`, `.html` | Documented full `UP1` / `UP6` / `USPPDUP` protocol lifecycle, 20-port mapping, `"Getting Ready"` `setparam` provisioning behavior, KV architecture, and updated the ESP32 reference client for UniFi Network 11 (`enabled`/`disabled` multi-line `system_cfg`, `set-adopt`, non-blocking `relayctl`). | F2 |
+
 ## Behaviour after the fixes
 
 - `GET` status: answered from RAM in about 40 ms, no hardware access.

@@ -6,7 +6,7 @@ e8480c28ecdf3a32ffe6253235ccf168  ./etc/uci-defaults/99-mfi-defaults
 5b831965d955d7398e42150cffcc0bb9  ./etc/umdns/mfi.json
 95b1cf402b33586b2fe211fda163ec1b  ./usr/bin/mfi-ctl
 fe9be3e34192d6156f7790c90d239eb2  ./usr/sbin/mfid
-2c0e683e8510524d80da73fe6f5e2ffb  ./usr/sbin/mfi-mcalite
+3bf0aa3815b442c0cf0e6e3f844f460e  ./usr/sbin/mfi-mcalite
 06bfb95452ef0a9a9cd565f7c39e7518  ./usr/sbin/mfi-netmgr
 acaecf9a3e15ca2aef49e18bdc6b2760  ./www/cgi-bin/mfi-api
 78969d4e6937383c8014e87256329483  ./www/cgi-bin/mfi-portal

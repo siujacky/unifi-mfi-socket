@@ -11,6 +11,7 @@ Every proprietary kernel module and userspace binary from stock `firmware.bin` i
 - **[`docs/FLASHING.md`](docs/FLASHING.md)**: **Start here to flash your mFi power strip or socket!** Step-by-step instructions for 1-command TFTP recovery flashing ([`flash-mfi.py`](flash-mfi.py) on Linux / macOS / Windows), Wi-Fi-only stock-to-OpenWrt flashing (`mPower Mini` / `mPower 3-Port` / In-Wall), first-boot Wi-Fi/LAN discovery, UniFi adoption, and 1-click Web UI upgrades.
 - **[`docs/unifi-mcalite-protocol.md`](docs/unifi-mcalite-protocol.md)** (and HTML edition **[`docs/unifi-mcalite-protocol.html`](docs/unifi-mcalite-protocol.html)**): Complete wire-level specification of how the UniFi SmartPower protocol works across single sockets (`UP1`), 6-port strips (`UP6`), and 20-port metered PDUs (`USPPDUP`) — including `TNBU` AES-128-GCM framing, adoption, `setparam` provisioning (`"Getting Ready"`), `relayctl` power cycling, STUN push wakeups, and a UniFi Network 11–compatible ESP32 implementation.
 - **[`audit-2026-12-17/`](audit-2026-12-17/README.md)**: Hardware verification logs, KV store isolation architecture ([`03-KV-ARCHITECTURE.md`](audit-2026-12-17/03-KV-ARCHITECTURE.md)), host ASan/UBSan tests, and controller black-box test suite.
+- **[`docs/AI-HANDOVER.md`](docs/AI-HANDOVER.md)** & **[`AGENTS.md`](AGENTS.md)**: Engineering handover for AI agents & contributors — mandatory pre-hardware verification gate ([`pre-deploy-check.sh`](pre-deploy-check.sh)), hard-earned hardware lessons learned, and the 4-level brick/lockout recovery playbook.
 
 ---
 
@@ -151,8 +152,10 @@ mfi-ctl set-serial RS485 true
 
 ```text
 .
+├── AGENTS.md                    # Mandatory safety rules & pre-deploy checklist for AI coding agents
 ├── build.sh                     # Clones OpenWrt v25.12.6 (if needed), applies overlay/patches & builds all 8 profiles
 ├── flash-mfi.py                 # Zero-dependency cross-platform TFTP recovery flasher & factory image verifier
+├── pre-deploy-check.sh          # Mandatory pre-deploy verification gate (-Werror + ASan/UBSan, host tests, image CRCs)
 ├── verify-firmware.py           # Verifies UBNT/OPEN headers, flash offsets & squashfs contents of built images
 ├── openwrt-overlay/             # All clean-room GPL mFi packages & AR9331 Device Trees
 │   ├── package/mfi/
@@ -162,7 +165,7 @@ mfi-ctl set-serial RS485 true
 │   │   └── mfi-tools/           # mfid, mfi-ctl, mfi-mcalite, mfi-netmgr, mfi-api.cgi, Web UI
 │   └── target/linux/ath79/      # Device Trees (.dts/.dtsi) & bootloader watchdog patch
 ├── openwrt-patches/             # Upstream OpenWrt v25.12.6 patches (4 KB jffs2 padding, board network, mtd)
-├── docs/                        # Easy flashing guide (FLASHING.md) & UniFi mcalite wire protocol spec (.md / .html)
+├── docs/                        # Flashing guide (FLASHING.md), AI handover (AI-HANDOVER.md) & UniFi protocol spec
 └── audit-2026-12-17/            # Host & hardware test suites, deploy script, and audit documentation
 ```
 

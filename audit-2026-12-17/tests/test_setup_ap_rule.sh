@@ -2,7 +2,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Truth table for the open setup network: ON only if no Wi-Fi is saved AND the LAN has no address.
 # Runs mfi-netmgr on this PC with fake uci/ip/swconfig; nothing real is touched.
-SCRIPT="$(cd "$(dirname "$0")/../../openwrt/package/mfi/mfi-tools/files" && pwd)/mfi-netmgr.sh"
+ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ -d "${ROOT_DIR}/openwrt-overlay/package/mfi/mfi-tools/files" ]; then
+	SCRIPT="${ROOT_DIR}/openwrt-overlay/package/mfi/mfi-tools/files/mfi-netmgr.sh"
+else
+	SCRIPT="${ROOT_DIR}/openwrt/package/mfi/mfi-tools/files/mfi-netmgr.sh"
+fi
 fails=0
 t() { # name, ssid, sta_disabled, lan_ip, link, force, expected
 	local d; d=$(mktemp -d); mkdir -p "$d/bin" "$d/run" "$d/net/br-lan" "$d/etc"

@@ -6,7 +6,9 @@ Builds the sources with ASan+UBSan. No device needed. Covers what must not be pr
 on real hardware: over-current, crashes while an outlet is OFF, mPort boards, bad input.
 """
 import json, os, random, signal, socket, subprocess, sys, tempfile, time, threading
-SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../openwrt/package/mfi/mfi-tools/src"))
+_OV_SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../openwrt-overlay/package/mfi/mfi-tools/src"))
+_OW_SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../openwrt/package/mfi/mfi-tools/src"))
+SRC = _OV_SRC if os.path.isdir(_OV_SRC) else _OW_SRC
 tmp = tempfile.mkdtemp(prefix="mfi-host-")
 fails = 0
 

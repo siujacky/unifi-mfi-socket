@@ -1117,8 +1117,10 @@ async function loadNet() {
 async function scanWifi() {
   const btn = $('scanBtn');
   btn.disabled = true; btn.textContent = 'Scanning...';
+  $('wifiScanList').innerHTML = '<div style="font-size:0.78rem;color:var(--text-2)">Scanning for networks. This takes a few seconds…</div>';
   try {
     const d = await apiGet('?wifi=scan');
+    if (d.failed) throw new Error('scan failed');
     const nets = (d.networks || []).sort((a, b) => (b.signal||-100) - (a.signal||-100));
     if (!nets.length) {
       $('wifiScanList').innerHTML = '<div style="font-size:0.78rem;color:var(--text-2)">No Wi-Fi networks found.</div>';
@@ -1134,7 +1136,10 @@ async function scanWifi() {
         };
       });
     }
-  } catch (e) { toast('Wi-Fi scan failed'); }
+  } catch (e) {
+    $('wifiScanList').innerHTML = '<div style="font-size:0.78rem;color:var(--text-2)">Scan failed. Try again.</div>';
+    toast('Wi-Fi scan failed');
+  }
   btn.disabled = false; btn.textContent = 'Scan Nearby Wi-Fi';
 }
 function pickWifi(ssid, enc) {

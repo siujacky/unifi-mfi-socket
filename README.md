@@ -8,6 +8,7 @@ Every proprietary kernel module and userspace binary from stock `firmware.bin` i
 
 ## Documentation Index
 
+- **[`docs/FLASHING.md`](docs/FLASHING.md)**: **Start here to flash your mFi power strip or socket!** Step-by-step instructions for 1-command TFTP recovery flashing ([`flash-mfi.py`](flash-mfi.py) on Linux / macOS / Windows), Wi-Fi-only stock-to-OpenWrt flashing (`mPower Mini` / `mPower 3-Port` / In-Wall), first-boot Wi-Fi/LAN discovery, UniFi adoption, and 1-click Web UI upgrades.
 - **[`docs/unifi-mcalite-protocol.md`](docs/unifi-mcalite-protocol.md)** (and HTML edition **[`docs/unifi-mcalite-protocol.html`](docs/unifi-mcalite-protocol.html)**): Complete wire-level specification of how the UniFi SmartPower protocol works across single sockets (`UP1`), 6-port strips (`UP6`), and 20-port metered PDUs (`USPPDUP`) — including `TNBU` AES-128-GCM framing, adoption, `setparam` provisioning (`"Getting Ready"`), `relayctl` power cycling, STUN push wakeups, and a UniFi Network 11–compatible ESP32 implementation.
 - **[`audit-2026-12-17/`](audit-2026-12-17/README.md)**: Hardware verification logs, KV store isolation architecture ([`03-KV-ARCHITECTURE.md`](audit-2026-12-17/03-KV-ARCHITECTURE.md)), host ASan/UBSan tests, and controller black-box test suite.
 
@@ -151,6 +152,7 @@ mfi-ctl set-serial RS485 true
 ```text
 .
 ├── build.sh                     # Clones OpenWrt v25.12.6 (if needed), applies overlay/patches & builds all 8 profiles
+├── flash-mfi.py                 # Zero-dependency cross-platform TFTP recovery flasher & factory image verifier
 ├── verify-firmware.py           # Verifies UBNT/OPEN headers, flash offsets & squashfs contents of built images
 ├── openwrt-overlay/             # All clean-room GPL mFi packages & AR9331 Device Trees
 │   ├── package/mfi/
@@ -160,7 +162,7 @@ mfi-ctl set-serial RS485 true
 │   │   └── mfi-tools/           # mfid, mfi-ctl, mfi-mcalite, mfi-netmgr, mfi-api.cgi, Web UI
 │   └── target/linux/ath79/      # Device Trees (.dts/.dtsi) & bootloader watchdog patch
 ├── openwrt-patches/             # Upstream OpenWrt v25.12.6 patches (4 KB jffs2 padding, board network, mtd)
-├── docs/                        # UniFi mcalite wire protocol specification (.md & .html)
+├── docs/                        # Easy flashing guide (FLASHING.md) & UniFi mcalite wire protocol spec (.md / .html)
 └── audit-2026-12-17/            # Host & hardware test suites, deploy script, and audit documentation
 ```
 
@@ -174,16 +176,22 @@ On first run, `build.sh` clones OpenWrt `v25.12.6`, copies `openwrt-overlay/`, a
 
 ## Flashing onto Ubiquiti mFi Hardware
 
-All `*-factory.bin` images are packed with `mkfwimage -B XM -v MF.ar933x.v2.1.11-...` matching the stock Ubiquiti U-Boot 8 MB NOR flash layout (`u-boot`, `u-boot-env`, `cfg`, and `art` Wi-Fi calibration partitions are preserved):
+See **[`docs/FLASHING.md`](docs/FLASHING.md)** for the full step-by-step guide (including Windows / macOS / Linux IP setup, Wi-Fi-only `mPower Mini` / `mPower 3-Port` / In-Wall flashing from stock firmware, first-boot `mFi-Setup-XXXX` Wi-Fi provisioning, and 1-click Web UI upgrades).
 
-1. Unplug the device, hold the **Reset** button while powering on, and keep holding ~10–15 s to enter Ubiquiti U-Boot TFTP recovery (`192.168.1.20`). *(In recovery mode the bootloader answers ARP and TFTP, **not** ICMP ping.)*
-2. Configure your PC Ethernet interface in `192.168.1.x/24` (e.g. `192.168.1.2`) and send the matching `*-squashfs-factory.bin`:
+All `*-squashfs-factory.bin` images are packed with `mkfwimage -B XM -v MF.ar933x.v2.1.11-...` matching the stock Ubiquiti 8 MB NOR flash layout (`u-boot`, `u-boot-env`, and `art` Wi-Fi radio calibration partitions are untouched):
+
+### Quick Start: `mPower Pro` (8-Port US / 6-Port EU), `mPort`, `mPort Serial` via TFTP Recovery
+1. Plug an Ethernet cable into the power strip and set your PC's wired adapter to **`192.168.1.2/24`** (temporarily turn off Wi-Fi if your Wi-Fi router also uses `192.168.1.x`).
+2. Start the zero-dependency Python 3 flasher (`--list-models` lists all 8 profiles):
    ```bash
-   tftp 192.168.1.20 -m binary -c put openwrt/bin/targets/ath79/tiny/openwrt-ath79-tiny-ubnt_mpower-pro-squashfs-factory.bin
-   # Or without a tftp client (for mPower Pro US 8-port):
-   python3 audit-2026-12-17/tftp_flash.py openwrt/bin/targets/ath79/tiny/openwrt-ath79-tiny-ubnt_mpower-pro-squashfs-factory.bin --send
+   python3 flash-mfi.py --model mpower-pro --send
+   # Or pass any downloaded *-squashfs-factory.bin directly:
+   python3 flash-mfi.py openwrt-25.12.6-ath79-tiny-ubnt_mpower-pro-squashfs-factory.bin --send
    ```
-3. Wait ~90 seconds for the device to write flash and reboot automatically. Subsequent upgrades use `*-squashfs-sysupgrade.bin` via the Web UI (**System → Firmware**) or OpenWrt `sysupgrade`.
+3. Unplug AC power from the strip, **hold Reset** with a paperclip while plugging power back in, and keep holding **~12–15 s** until the LED alternates **Blue / Amber**, then release. *(Recovery mode answers ARP and TFTP `:69`, **not** ICMP `ping` — `flash-mfi.py` detects it automatically and uploads in ~3–5 s.)*
+4. **Wait ~90 seconds** without unplugging power for flash write and automatic reboot, then open `http://mfi-<last6mac>.local/` (wired LAN) or join the `mFi-Setup-XXXX` Wi-Fi AP (`http://10.10.10.10/`).
+5. **Wi-Fi-only models (`mPower Mini`, `mPower 3-Port`, In-Wall):** Flash `*-squashfs-factory.bin` directly over Wi-Fi from stock Ubiquiti firmware using `/sbin/fwupdate.real -m` over SSH or the stock Web UI — see **[`docs/FLASHING.md` (Step 2B)](docs/FLASHING.md#step-2b-flash-over-wi-fi--lan-from-stock-ubiquiti-firmware-wi-fi-only-models)**.
+6. **Future upgrades:** Upload **`*-squashfs-sysupgrade.bin`** in the Web UI (**System → Firmware**) with **Keep Settings** checked.
 
 ---
 

@@ -69,6 +69,9 @@ if uci -q get uhttpd.main >/dev/null 2>&1; then
 	# Disable rfc1918_filter so captive-portal probes (Host: captive.apple.com / gstatic.com)
 	# never block uhttpd's event loop on getaddrinfo() while offline in AP Setup Mode.
 	uci -q set uhttpd.main.rfc1918_filter='0'
+	# A firmware upload stops services, stores 5.7 MB and hashes it: about 55 s on this CPU with
+	# Wi-Fi connected, which the default 60 s limit turns into a random "Bad Gateway".
+	uci -q set uhttpd.main.script_timeout='180'
 	# uhttpd runs CGI only below /cgi-bin, so the legacy mFi path needs an alias
 	uci -q del_list uhttpd.main.alias='/mfi/sensors.cgi=/cgi-bin/mfi-api'
 	uci -q add_list uhttpd.main.alias='/mfi/sensors.cgi=/cgi-bin/mfi-api'

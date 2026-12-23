@@ -2,12 +2,12 @@ b1cb20525047de9721bd8ad20e332c6b  ./etc/hotplug.d/iface/95-mfi-netmgr
 5260436948923c7cdb66c52a16191fea  ./etc/init.d/mfid
 4f2dd0efc920ae26ffbb84b1ddf06c66  ./etc/init.d/mfi-mcalite
 7ab90830476f8bac93e126862e4d2d9c  ./etc/init.d/mfi-netmgr
-e8480c28ecdf3a32ffe6253235ccf168  ./etc/uci-defaults/99-mfi-defaults
+f7e058ab3ae51397134986a00f7b1b41  ./etc/uci-defaults/99-mfi-defaults
 5b831965d955d7398e42150cffcc0bb9  ./etc/umdns/mfi.json
 95b1cf402b33586b2fe211fda163ec1b  ./usr/bin/mfi-ctl
 fe9be3e34192d6156f7790c90d239eb2  ./usr/sbin/mfid
 3bf0aa3815b442c0cf0e6e3f844f460e  ./usr/sbin/mfi-mcalite
 06bfb95452ef0a9a9cd565f7c39e7518  ./usr/sbin/mfi-netmgr
-acaecf9a3e15ca2aef49e18bdc6b2760  ./www/cgi-bin/mfi-api
+912c141c67ac508c37d5eba03749c646  ./www/cgi-bin/mfi-api
 78969d4e6937383c8014e87256329483  ./www/cgi-bin/mfi-portal
-568a038dbe7860797b47a676e2909263  ./www/index.html
+dc7fb9c362f1a130ea48c38cad45d2c9  ./www/index.html

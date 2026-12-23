@@ -456,6 +456,8 @@ find_wifi_iface_section() {
 
 # iwinfo and swconfig are slow on this CPU: several open pages must not each run them.
 NET_CACHE="/var/run/mfi-net-status.cache"
+SCAN_LOCK="/var/run/mfi-scan.lock"
+SCAN_RESULT="/var/run/mfi-wifi-scan-live.json"
 emit_net_status_cached() {
 	local now ts
 	now="$(date +%s)"; ts="$(date -r "$NET_CACHE" +%s 2>/dev/null || echo 0)"
@@ -463,8 +465,18 @@ emit_net_status_cached() {
 		cat "$NET_CACHE"
 		return
 	fi
-	emit_net_status > "$NET_CACHE.$$" && mv "$NET_CACHE.$$" "$NET_CACHE" && cat "$NET_CACHE"
-	rm -f "$NET_CACHE.$$"
+	# A Wi-Fi scan holds the radio for several seconds and iwinfo blocks behind it:
+	# answer with the last known status instead of stalling every open page, if it is recent.
+	if [ -s "$NET_CACHE" ] && [ "$((now - ts))" -ge 0 ] && [ "$((now - ts))" -lt 60 ] &&
+		! ( exec 7>"$SCAN_LOCK"; flock -n 7 ) 2>/dev/null; then
+		cat "$NET_CACHE"
+		return
+	fi
+	# Built by a child process: uhttpd ends this script with SIGKILL when the browser goes away
+	# (no trap runs then), and the child still renames or removes its temporary file.
+	if ( emit_net_status > "$NET_CACHE.$$" && mv -f "$NET_CACHE.$$" "$NET_CACHE" || { rm -f "$NET_CACHE.$$"; exit 1; } ) </dev/null >/dev/null 2>&1; then
+		cat "$NET_CACHE"
+	fi
 }
 
 emit_net_status() {
@@ -538,10 +550,14 @@ emit_net_status() {
 	if command -v iwinfo >/dev/null 2>&1 && [ -d "/sys/class/net/$w_dev" ]; then
 		local info
 		info="$(iwinfo "$w_dev" info 2>/dev/null)"
-		w_bssid="$(printf '%s\n' "$info" | awk '/Access Point:/{print $3; exit}')"
+		# iwinfo prints the strip's own MAC as "Access Point" on this driver: ask the kernel instead.
+		w_bssid="$(iw dev "$w_dev" link 2>/dev/null | awk '/^Connected to /{print toupper($3); exit}')"
 		w_sig="$(printf '%s\n' "$info" | awk '/Signal:/{print $2; exit}')"
 		w_chan="$(printf '%s\n' "$info" | awk '/Channel:/{print $4; exit}')"
 		[ -n "$w_bssid" ] && [ "$w_bssid" != "00:00:00:00:00:00" ] && [ "$w_bssid" != "unknown" ] && w_conn="true"
+		# "Connected to" shows as soon as the strip associates, before the router has accepted the
+		# password; wpa_supplicant only sets the link "up" once it has (it is "dormant" until then).
+		case "$(cat "/sys/class/net/$w_dev/operstate" 2>/dev/null)" in up|unknown) ;; *) w_conn="false" ;; esac
 	fi
 
 	printf '{"setup_mode":%s,"setup_ssid":"%s","fallback_ip":"%s","lan":{"proto":"%s","ipaddr":"%s","netmask":"%s","gateway":"%s","dns":"%s","mac":"%s","live_ip":"%s","link":"%s"},' \
@@ -566,20 +582,66 @@ emit_wifi_scan() {
 		cat /var/run/mfi-wifi-scan.json
 		return 0
 	fi
-	local dev="" d
-	for d in phy0-sta0 wlan0 radio0; do
-		if [ -d "/sys/class/net/$d" ]; then
-			dev="$d"
-			break
+	local dev="" d tmpidx="" n wsec out rc now ts
+	scan_fresh() {
+		now="$(date +%s)"; ts="$(date -r "$SCAN_RESULT" +%s 2>/dev/null || echo 0)"
+		[ -s "$SCAN_RESULT" ] && [ "$((now - ts))" -ge 0 ] && [ "$((now - ts))" -lt 30 ]
+	}
+	if scan_fresh; then cat "$SCAN_RESULT"; return 0; fi
+	# One scan at a time: a second request waits for the first and reuses its result.
+	exec 7>"$SCAN_LOCK"
+	flock 7
+	if scan_fresh; then cat "$SCAN_RESULT"; return 0; fi
+	# The scan and its clean-up run in a child process. uhttpd ends this script with SIGKILL when the
+	# browser goes away; the child still finishes, removes its temporary interface (it carries the
+	# radio's own MAC address) and its temporary file, and keeps the lock until then.
+	# It exits 0 with a list in $SCAN_RESULT (kept for 30 s), 1 if the scan found nothing, 2 if no
+	# scan could be made. Only a list with networks in it is kept: anything else is retried next time.
+	(
+		for d in phy0-sta0 wlan0 radio0; do
+			if [ -d "/sys/class/net/$d" ]; then
+				dev="$d"
+				break
+			fi
+		done
+		# No Wi-Fi configured yet means no client interface: scan on a temporary one,
+		# otherwise the list is empty exactly when the user needs it to pick a network.
+		if [ -z "$dev" ] && [ -d /sys/class/ieee80211/phy0 ] && command -v iw >/dev/null 2>&1; then
+			# phy0-scan is also mfi-netmgr's pre-scan interface, and netmgr does not take this lock:
+			# let a running pre-scan finish instead of deleting its interface (an aborted pre-scan
+			# leaves the set-up network with an empty list), and never scan next to the set-up
+			# network that netmgr starts right after it.
+			n=0
+			while [ -d /sys/class/net/phy0-scan ] && [ "$n" -lt 10 ]; do sleep 1; n=$((n + 1)); done
+			[ "$n" -gt 0 ] && sleep 1
+			[ -f /var/run/mfi-setup-mode ] && exit 2
+			# A saved client network means its interface is starting (right after "Save"): it must
+			# get the radio's own MAC address, which a temporary interface would take.
+			wsec="$(find_wifi_iface_section)"
+			if [ "$(uci -q get wireless.radio0.disabled)" != 1 ] && [ "$(uci -q get "wireless.${wsec}.mode")" = sta ] &&
+				[ "$(uci -q get "wireless.${wsec}.disabled")" != 1 ] && [ -n "$(uci -q get "wireless.${wsec}.ssid")" ]; then
+				exit 2
+			fi
+			iw dev phy0-scan del 2>/dev/null || true
+			if iw phy phy0 interface add phy0-scan type managed 2>/dev/null; then
+				tmpidx="$(cat /sys/class/net/phy0-scan/ifindex 2>/dev/null)"
+				ip link set dev phy0-scan up 2>/dev/null || true
+				dev="phy0-scan"
+			fi
 		fi
-	done
-	if [ -z "$dev" ]; then
-		printf '{"networks":[]}\n'
-		return 0
-	fi
-	printf '{"networks":['
-	if command -v iwinfo >/dev/null 2>&1; then
-		iwinfo "$dev" scan 2>/dev/null | awk '
+		[ -n "$dev" ] && command -v iwinfo >/dev/null 2>&1 || exit 2
+		# iwinfo prints a failed scan ("busy", timed out, aborted) on stdout and exits 1: keep its
+		# exit status, so a failure is not reported as "no networks".
+		out="$(iwinfo "$dev" scan 2>/dev/null)"; rc=$?
+		# Remove the temporary interface only while it is still ours: netmgr may have replaced it.
+		if [ -n "$tmpidx" ] && [ "$(cat /sys/class/net/phy0-scan/ifindex 2>/dev/null)" = "$tmpidx" ]; then
+			ip link set dev phy0-scan down 2>/dev/null || true
+			iw dev phy0-scan del 2>/dev/null || true
+		fi
+		[ "$rc" -eq 0 ] || exit 2
+		{
+		printf '{"networks":['
+		printf '%s\n' "$out" | awk '
 		function esc(s,   r, i, c) {
 			r = ""
 			for (i = 1; i <= length(s); i++) {
@@ -617,8 +679,24 @@ emit_wifi_scan() {
 			next
 		}
 		END { emit() }'
-	fi
-	printf ']}\n'
+		printf ']}\n'
+		} > "$SCAN_RESULT.$$"
+		if grep -q '"ssid"' "$SCAN_RESULT.$$" && mv -f "$SCAN_RESULT.$$" "$SCAN_RESULT"; then
+			exit 0
+		fi
+		rm -f "$SCAN_RESULT.$$"
+		exit 1
+	) </dev/null >/dev/null 2>&1
+	case $? in
+	0)	cat "$SCAN_RESULT" ;;
+	1)	printf '{"networks":[]}\n' ;;
+	*)	# No scan was made. In set-up mode netmgr's list is the answer; otherwise the page offers a retry.
+		if [ -f /var/run/mfi-setup-mode ] && [ -s /var/run/mfi-wifi-scan.json ]; then
+			cat /var/run/mfi-wifi-scan.json
+		else
+			printf '{"networks":[],"failed":true}\n'
+		fi ;;
+	esac
 }
 
 has_root_password() {
@@ -752,6 +830,21 @@ restore_fw_services() {
 	fi
 }
 
+# The 15-minute clean-up of a firmware upload or flash belongs to the request that armed it: every
+# later upload, flash or cancel replaces the stamp in /tmp/fw.stage, and a timer whose stamp is gone
+# does nothing. A timer that fires drops the staged image and starts the stopped services again, also
+# after an upload that uhttpd killed half way (SIGKILL: none of this script's own clean-up runs then).
+arm_fw_timer() {
+	local stamp="$$.$(date +%s)"
+	echo "$stamp" > /tmp/fw.stage
+	(
+		sleep 900
+		[ "$(cat /tmp/fw.stage 2>/dev/null)" = "$stamp" ] || exit 0
+		rm -f "$FW_TMP" /tmp/fw.stage /tmp/fw.uploading
+		restore_fw_services
+	) </dev/null >/dev/null 2>&1 &
+}
+
 check_uimage_header() {
 	local hf="$1" magic arch
 	magic="$(hexdump -n 4 -e '4/1 "%02x"' "$hf" 2>/dev/null)"
@@ -855,7 +948,7 @@ if [ "$REQUEST_METHOD" = "POST" ] || [ "$REQUEST_METHOD" = "PUT" ]; then
 	# 1. Firmware Upload / Flash / Cancel
 	FW_ACT="$(parse_param fw_action)"
 	if [ "$FW_ACT" = "cancel" ]; then
-		rm -f "$FW_TMP" /tmp/fw.hdr /tmp/fw.uploading
+		rm -f "$FW_TMP" /tmp/fw.hdr /tmp/fw.uploading /tmp/fw.stage
 		restore_fw_services
 		json_hdr
 		printf '{"ok":true,"staged":false}\n'
@@ -864,6 +957,8 @@ if [ "$REQUEST_METHOD" = "POST" ] || [ "$REQUEST_METHOD" = "PUT" ]; then
 
 	if [ "$FW_ACT" = "upload" ]; then
 		touch /tmp/fw.uploading
+		# The stamp of an earlier upload stays until this one arms its own timer below: if this
+		# upload is refused, the earlier timer still brings back the services that upload stopped.
 		rm -f "$FW_TMP" /tmp/fw.hdr
 		cl="${CONTENT_LENGTH:-0}"
 		if ! is_uint "$cl" || [ "$cl" -lt "$FW_MIN_BYTES" ] || [ "$cl" -gt "$FW_MAX_BYTES" ]; then
@@ -880,6 +975,9 @@ if [ "$REQUEST_METHOD" = "POST" ] || [ "$REQUEST_METHOD" = "PUT" ]; then
 			cat > /dev/null 2>/dev/null || true
 			fail 400 "$hdr_err"
 		fi
+		# From here on services are stopped: arm the clean-up first, so it also runs if this
+		# upload never finishes (tab closed, time limit), and an earlier timer stands down.
+		arm_fw_timer
 		# 2. Stop procd-managed non-essential daemons cleanly (</dev/null so stdin is untouched!)
 		{
 			/etc/init.d/mfid stop || true
@@ -904,26 +1002,21 @@ if [ "$REQUEST_METHOD" = "POST" ] || [ "$REQUEST_METHOD" = "PUT" ]; then
 		rm -f /tmp/fw.hdr
 		sz="$(wc -c < "$FW_TMP" 2>/dev/null | tr -d ' ')"
 		if [ "${sz:-0}" -ne "$cl" ]; then
-			rm -f "$FW_TMP" /tmp/fw.uploading
+			rm -f "$FW_TMP" /tmp/fw.uploading /tmp/fw.stage
 			restore_fw_services
 			fail 400 "Truncated firmware upload (${sz:-0} of $cl bytes)"
 		fi
 		err="$(verify_firmware_file "$FW_TMP")"
 		if [ $? -ne 0 ]; then
-			rm -f "$FW_TMP" /tmp/fw.uploading
+			rm -f "$FW_TMP" /tmp/fw.uploading /tmp/fw.stage
 			restore_fw_services
 			fail 400 "$err"
 		fi
 		rm -f /tmp/fw.uploading
 		# Over-current protection and schedules must not stay off while the image waits
-		# for the user. Everything else comes back if it is not flashed within 15 minutes.
+		# for the user. Everything else comes back if it is not flashed within 15 minutes
+		# (timer armed above).
 		start_services mfid cron
-		(
-			sleep 900
-			[ -f "$FW_TMP" ] || exit 0
-			rm -f "$FW_TMP"
-			restore_fw_services
-		) </dev/null >/dev/null 2>&1 &
 		set -- $(sha256sum "$FW_TMP" 2>/dev/null)
 		sha="$1"
 		board="unknown"
@@ -936,7 +1029,7 @@ if [ "$REQUEST_METHOD" = "POST" ] || [ "$REQUEST_METHOD" = "PUT" ]; then
 	if [ "$FW_ACT" = "flash" ]; then
 		err="$(verify_firmware_file "$FW_TMP")"
 		if [ $? -ne 0 ]; then
-			rm -f "$FW_TMP"
+			rm -f "$FW_TMP" /tmp/fw.stage
 			restore_fw_services
 			fail 400 "$err"
 		fi
@@ -945,6 +1038,9 @@ if [ "$REQUEST_METHOD" = "POST" ] || [ "$REQUEST_METHOD" = "PUT" ]; then
 		if [ -n "$EXP_SHA" ] && [ "$EXP_SHA" != "$CUR_SHA" ]; then
 			fail 409 "Staged firmware SHA-256 changed; please re-upload"
 		fi
+		# The upload's timer must not delete the image while sysupgrade reads it: start the
+		# 15 minutes again. They only run out if the install does not happen.
+		arm_fw_timer
 		KEEP="$(parse_param keep)"
 		UPG_ARGS=""
 		[ "$KEEP" = "0" ] && UPG_ARGS="-n"
@@ -1218,6 +1314,9 @@ if [ "$REQUEST_METHOD" = "POST" ] || [ "$REQUEST_METHOD" = "PUT" ]; then
 		printf '{"ok":true,"reloading":true}\n'
 		(
 			sleep 1
+			# A scan on a temporary interface holds the radio's own MAC address: let it finish
+			# first, or the client interface comes up with another address.
+			( exec 7>"$SCAN_LOCK"; flock -w 20 7 ) 2>/dev/null || true
 			if [ -r /var/run/mfi-netmgr.pid ]; then
 				NM_PID="$(cat /var/run/mfi-netmgr.pid 2>/dev/null)"
 				[ -n "$NM_PID" ] && kill -USR1 "$NM_PID" >/dev/null 2>&1 || true

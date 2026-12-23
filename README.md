@@ -165,6 +165,7 @@ mfi-ctl set-serial RS485 true
 │   │   └── mfi-tools/           # mfid, mfi-ctl, mfi-mcalite, mfi-netmgr, mfi-api.cgi, Web UI
 │   └── target/linux/ath79/      # Device Trees (.dts/.dtsi) & bootloader watchdog patch
 ├── openwrt-patches/             # Upstream OpenWrt v25.12.6 patches (4 KB jffs2 padding, board network, mtd)
+├── release/                     # Prebuilt verified factory & sysupgrade .bin images for all 8 models + SHA256SUMS
 ├── docs/                        # Flashing guide (FLASHING.md), AI handover (AI-HANDOVER.md) & UniFi protocol spec
 └── audit-2026-12-17/            # Host & hardware test suites, deploy script, and audit documentation
 ```
@@ -187,9 +188,10 @@ All `*-squashfs-factory.bin` images are packed with `mkfwimage -B XM -v MF.ar933
 1. Plug an Ethernet cable into the power strip and set your PC's wired adapter to **`192.168.1.2/24`** (temporarily turn off Wi-Fi if your Wi-Fi router also uses `192.168.1.x`).
 2. Start the zero-dependency Python 3 flasher (`--list-models` lists all 8 profiles):
    ```bash
+   # Uses the prebuilt image in release/ automatically (no build needed after git clone!):
    python3 flash-mfi.py --model mpower-pro --send
-   # Or pass any downloaded *-squashfs-factory.bin directly:
-   python3 flash-mfi.py openwrt-25.12.6-ath79-tiny-ubnt_mpower-pro-squashfs-factory.bin --send
+   # Or pass any *-squashfs-factory.bin path directly:
+   python3 flash-mfi.py release/openwrt-25.12.6-ath79-tiny-ubnt_mpower-pro-squashfs-factory.bin --send
    ```
 3. Unplug AC power from the strip, **hold Reset** with a paperclip while plugging power back in, and keep holding **~12–15 s** until the LED alternates **Blue / Amber**, then release. *(Recovery mode answers ARP and TFTP `:69`, **not** ICMP `ping` — `flash-mfi.py` detects it automatically and uploads in ~3–5 s.)*
 4. **Wait ~90 seconds** without unplugging power for flash write and automatic reboot, then open `http://mfi-<last6mac>.local/` (wired LAN) or join the `mFi-Setup-XXXX` Wi-Fi AP (`http://10.10.10.10/`).

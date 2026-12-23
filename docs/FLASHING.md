@@ -8,7 +8,7 @@ This guide walks you step-by-step through flashing OpenWrt GPL firmware onto any
 
 ## Step 1: Identify Your mFi Hardware & Firmware File
 
-Every model produces **two** firmware files (built in `openwrt/bin/targets/ath79/tiny/` by `./build.sh`, or in `release/`):
+Every model has **two** ready-to-flash firmware files included in **[`release/`](../release/)** (with checksums in [`release/SHA256SUMS`](../release/SHA256SUMS), or rebuilt locally via `./build.sh` — no compilation needed to flash!):
 
 - **`*-squashfs-factory.bin`** — Use **ONLY when flashing from stock Ubiquiti mFi firmware or U-Boot TFTP recovery** (first-time install).
 - **`*-squashfs-sysupgrade.bin`** — Use **later when upgrading an already-flashed OpenWrt mFi device** via the Web UI (**System → Firmware**) or `sysupgrade`.

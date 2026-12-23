@@ -26,8 +26,9 @@
    - Always check relay states (`cat /proc/power/relay[1-8]`) before and after deployment (`audit-2026-12-17/deploy.sh` checks this automatically).
    - Never run `99-mfi-defaults` or overwrite `/etc/config/mfi` on an already-configured live strip!
    - Never flash reference firmware binaries (`US.mt7628_*.bin` or `e950-UP6-*.bin`) — those are MT7628/ESP32 reference files for protocol study only and will brick AR9331 hardware.
-5. **Never commit secrets, backups, or `.bin` firmware images to Git.**
+5. **Never commit secrets, device backups, or proprietary reference `.bin` files to Git.**
    - `backup-*/`, `audit-2026-12-17/backup/`, and `*.tar.gz` contain live Wi-Fi passwords, SSH host keys, and UniFi `authkey` secrets. Keep them gitignored (`chmod 600`).
+   - Proprietary reference binaries (`/*.bin` such as `firmware.bin`, `US.mt7628_*.bin`, `e950-UP6-*.bin`) must stay gitignored; only verified clean-room GPL builds in `release/openwrt-*.bin` + `release/SHA256SUMS` belong in Git.
 
 ---
 

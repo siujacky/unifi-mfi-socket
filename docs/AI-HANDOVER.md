@@ -11,9 +11,9 @@ This document is a direct engineering handover for the next AI agent (or develop
 
 - **GitHub Repository:** `https://github.com/siujacky/unifi-mfi-socket` (`git@github.com:siujacky/unifi-mfi-socket.git`, branch `main`).
 - **Build Target:** OpenWrt `v25.12.6` (`r33311-981c978eff`), Linux `6.12.112`, `ath79/tiny`, building all **8 Ubiquiti `MF.ar933x` profiles** (`ubnt_mpower-pro`, `ubnt_mpower-pro-eu`, `ubnt_mpower`, `ubnt_mpower-mini`, `ubnt_mfi-iwo2u`, `ubnt_mfi-iwd1u`, `ubnt_mport`, `ubnt_mport-serial`).
-- **Built Artifacts on Disk (gitignored by design):**
-  - `release/` — All 16 latest verified images (`8 × *-squashfs-factory.bin` + `8 × *-squashfs-sysupgrade.bin`) and `release/SHA256SUMS`.
-  - `openwrt/bin/targets/ath79/tiny/` — Raw OpenWrt build output directory.
+- **Prebuilt & Build Artifacts:**
+  - `release/` *(tracked in Git)* — All 16 latest verified GPL images (`8 × *-squashfs-factory.bin` + `8 × *-squashfs-sysupgrade.bin`) and `release/SHA256SUMS`, ready to flash right after `git clone`.
+  - `openwrt/bin/targets/ath79/tiny/` *(gitignored)* — Local OpenWrt build output directory (`./build.sh` copies verified outputs into `release/`).
 - **Live Hardware Test Bench (when online on local LAN):**
   - **Device:** Ubiquiti **mPower Pro 8-Port US** (`ubnt_mpower-pro`), MAC `44:d9:e7:dc:0a:3f`.
   - **Discovery / IP:** `http://mfi-dc0a3f.local/` (latest wired DHCP lease `192.168.14.165`).
@@ -31,6 +31,7 @@ This document is a direct engineering handover for the next AI agent (or develop
 | `openwrt/` | No (`.gitignore`) | Cloned OpenWrt `v25.12.6` build tree. **`./build.sh` copies `openwrt-overlay/` into `openwrt/` on every run** — any manual edit made only in `openwrt/` will be overwritten! |
 | `pre-deploy-check.sh` | **YES** | **MANDATORY PRE-DEPLOY GATE.** Runs drift checks, `sh -n`/`bash -n`/`py_compile`, `-Werror` + ASan/UBSan builds, 42-test `mfid` host suite, 20-port UniFi JSON assertions, 9-state `mfi-netmgr` tests, and firmware CRC checks. |
 | `build.sh` | **YES** | Reproducible full firmware builder; runs `verify-firmware.py` and updates `release/` + `release/SHA256SUMS`. |
+| `release/` | **YES** | Prebuilt verified `openwrt-25.12.6-ath79-tiny-ubnt_*-squashfs-{factory,sysupgrade}.bin` images for all 8 models + `SHA256SUMS`. |
 | `flash-mfi.py` | **YES** | Cross-platform zero-dependency Python 3 U-Boot TFTP recovery flasher & factory image validator for all 8 models. |
 | `verify-firmware.py` | **YES** | Validates `OPEN`/`UBNT` container magic, `PART` flash offsets (`0x9f050000` / `0x9f150000`), uImage CRCs, and SquashFS magic. |
 | `audit-2026-12-17/` | **YES** (except `backup/` & `firmware/`) | Contains `deploy.sh` (live userspace overlay installer + `--rollback`), `pinned/` + `pinned.md5` (MIPS binaries deployed by `deploy.sh`), `tests/` (host & controller test suites), and Rounds 1–7 engineering logs. |

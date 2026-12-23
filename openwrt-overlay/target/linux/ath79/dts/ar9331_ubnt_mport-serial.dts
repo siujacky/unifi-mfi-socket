@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+ * Ubiquiti mFi mPort Serial (M2S 0xe632)
+ * - RS232/RS485 transceiver mode & termination controlled via GPIOs 14,15,16,18,19,20,26
+ * - Status LEDs on GPIO 0 and GPIO 1; Reset button on GPIO 13
+ */
+
+#include "ar9331_ubnt_mfi.dtsi"
+
+/ {
+	compatible = "ubnt,mport-serial", "ubnt,mfi", "qca,ar9331";
+	model = "Ubiquiti mFi mPort Serial (M2S)";
+
+	aliases {
+		led-boot = &led_status_blue;
+		led-failsafe = &led_status_orange;
+		led-running = &led_status_blue;
+		led-upgrade = &led_status_orange;
+	};
+
+	keys {
+		compatible = "gpio-keys";
+
+		reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&gpio 13 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_status_blue: blue {
+			function = LED_FUNCTION_STATUS;
+			color = <LED_COLOR_ID_BLUE>;
+			gpios = <&gpio 0 GPIO_ACTIVE_HIGH>;
+		};
+
+		led_status_orange: orange {
+			function = LED_FUNCTION_STATUS;
+			color = <LED_COLOR_ID_AMBER>;
+			gpios = <&gpio 1 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	mfi_m2s_gpio: mfi-m2s-gpio {
+		compatible = "ubnt,mfi-m2s-gpio";
+		mode-gpios = <&gpio 14 GPIO_ACTIVE_HIGH>,
+			     <&gpio 26 GPIO_ACTIVE_HIGH>,
+			     <&gpio 15 GPIO_ACTIVE_HIGH>,
+			     <&gpio 16 GPIO_ACTIVE_HIGH>,
+			     <&gpio 19 GPIO_ACTIVE_HIGH>,
+			     <&gpio 18 GPIO_ACTIVE_HIGH>,
+			     <&gpio 20 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&pinmux {
+	pinctrl-names = "default";
+	pinctrl-0 = <&jtag_disable_pins &switch_led_disable_pins>;
+};

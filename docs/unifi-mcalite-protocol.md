@@ -225,7 +225,8 @@ Every HTTP request body and HTTP `200 OK` response body is a single binary `TNBU
 >   as `cmd: set-adopt`. Both are handled.
 > - **`UP6` has no power display in UniFi** and only 7 controls. Model `USPPDUP` (USP PDU Pro) reports our outlets
 >   1..8 as UniFi outlets 5..12 with voltage, current, power and power factor. UniFi draws 20 outlets for this
->   model, so USB 1..4 and AC 13..20 are reported as switched off and commands for them are ignored.
+>   model, so USB 1..4 and AC 13..20 are disabled (`outlet_caps: 0`), always reported as `relay_state: false`,
+>   pushed back as disabled in `outlet_overrides`, and commands for them are ignored.
 > - **Internet loss.** In `USPPDUP` mode the agent pings the Ping Watchdog host every 30 s and reports top-level
 >   `internet`. `relayctl` accepts `timeout` (seconds) as well as `period` (ms). Whether the controller sends
 >   `relayctl` on a loss is not confirmed.

@@ -22,7 +22,8 @@ in the automatic tests.
 | Real firmware install through the web page's API | not tested | final image installed, programs match, outlets stayed on | `13-remaining-page-functions.txt` |
 | Restore of a real backup | not tested | settings, SSH key and UniFi adoption back; controller answers 200 | `13-remaining-page-functions.txt` |
 | Real Wi-Fi: connect, setup network off, both addresses reachable, 9 min stable after a restart | not tested | all as expected, no watchdog reset | `15-real-wifi.txt` |
-| Install with keep settings | lost everything (F7) | SSH key, adoption, names kept; same address | `13-remaining-page-functions.txt` |
+| Full rerun on the final installed image (2026-12-18 10:59, strip at .165) | n/a | API 29/29, UniFi agent UP6 22/22 and USPPDUP 28/28; strip still adopted afterwards | end of `03-api-after.txt`, `06-unifi-agent.txt` |
+| Install with keep settings | lost everything (F7) | SSH key, adoption, names kept; same address (this install; a later one lost everything again, see F8) | `13-remaining-page-functions.txt` |
 | Find the strip by name | not possible | `mfi-dc0a3f.local` resolves, page opens, HTTP service announced | `13-remaining-page-functions.txt` |
 | Locate, LED, brightness, night mode, restart, forget | partly | all pass against the test controller | `12-internet-loss-and-unifi-actions.txt` |
 | Payload shape for both models (PC) | - | passed | `tests/test_unifi_payload.c` |
@@ -69,6 +70,25 @@ See `evidence/08-web-ui-chrome.txt`. In short: a real mouse click switches outle
 rapid clicks end in agreement between page and relay; lock, power cycle, boot state, schedule form,
 tabs, error messages and the stale indicator behave correctly; unsafe names are refused and never
 rendered as HTML; no script errors.
+
+## 2026-12-18 afternoon: Wi-Fi scan, upload limit, "keep settings" (`evidence/16-wifi-scan-and-keep-settings.txt`)
+
+| Check | Result |
+|---|---|
+| Owner's Wi-Fi saved by the owner in the Network tab | connected, own address, set-up network stayed off |
+| Scan before the fix | 20.7 s; status had no answer during it |
+| Scan after the fix | 5.4 s, 19 networks; status 0.84 s and sensors 0.14 s during the scan; repeat 0.15 s |
+| Scan with no Wi-Fi interface (radio taken down for the test) | 8 networks found; radio back up and reconnected |
+| Access point in status | was the strip's own MAC, now the real one |
+| Upload of the image with Wi-Fi connected | "Bad Gateway" at 60 s before; HTTP 200 after 72.7 s with the 180 s limit |
+| Install with "keep settings", 13:38 | settings kept (old writer, by luck as it turned out) |
+| Install with "keep settings", 14:02 | **settings lost**; flash dump shows the cause (F8) |
+| Restore of the 13:38 backup through the page's API | all settings back: same SSH key, Wi-Fi connected, UniFi adopted |
+| Fixed writer on the PC, real archive and a 20 kB file, 4 kB and 64 kB blocks | no record crosses a page; file reassembles exactly |
+| Install of the image with the F8 fix, 14:28 | **failed: the strip did not come back** (F9, open) |
+
+Not repeated after these changes: the 29-check API suite and the two UniFi suites. The strip went off the
+network before they could run. The numbers in the summary above are from the previous image.
 
 ## How to repeat
 

@@ -59,6 +59,36 @@ Two ways to restart an outlet when the internet is lost:
 SNMP was considered for discovery and left out: mDNS is what printers use for name lookup, needs about 30 kB,
 and works from any PC or phone without a tool.
 
+## Fifth round (2026-12-18 afternoon)
+
+| File | What changed | Problems |
+|---|---|---|
+| `mfi-tools/files/mfi-api.cgi` | Wi-Fi scan: one at a time (lock), result cached 30 s, temporary interface when no Wi-Fi is configured. Status: served from its last value while a scan runs, temp file removed if the request is killed (did not work: uhttpd kills with SIGKILL; see the sixth round), access point taken from `iw … link`. Firmware upload: clean-up timer tied to its own upload. | B16, B17, B19 |
+| `mfi-tools/files/index.html` | Scan list says "Scanning…" and "Scan failed". | C11 |
+| `mfi-tools/files/99-mfi-defaults` | Web server script limit 180 s. | B18 |
+| `package/system/mtd/src/jffs2.c` | The saved-settings archive is written in records that never cross a 4096-byte page, so the kernel cannot mistake one for a hole. | F8 |
+
+The F8 change is in a stock OpenWrt tool, not in the mFi package. It matters for every board with 4 kB erase
+blocks, for boards with 64 kB blocks once the archive is larger than 64 kB, and it only protects installs started **from** an image that contains it: the running system writes
+the archive, not the new one. A first install from an older image can still lose the settings; take a backup
+in the System tab first and restore it afterwards if that happens.
+
+A kernel change (treat a page-crossing record as data, not as a hole) would also protect that first install.
+It was not made: it touches the flash file system's clean-up code and could not be tested here.
+
+## Sixth round (2026-12-19, code review of the fifth round)
+
+Source only: not built, not installed, not verified on the strip.
+
+| File | What changed | Problems |
+|---|---|---|
+| `mfi-tools/files/mfi-api.cgi` | Scan and status work run in a child process. uhttpd ends a request with SIGKILL (browser gone, time limit), which no trap can catch; the child still removes the temporary scan interface (it carries the radio's own MAC address, so a client interface started next to it got another one) and the temporary files. Only a scan that found networks is kept for 30 s; a scan that could not run answers `"failed":true`. No temporary scan interface in set-up mode, while mfi-netmgr's pre-scan uses it, or once a client network is saved; saving Wi-Fi waits for a running scan. Status during a scan only from a value under 60 s old; "connected" only once the router accepted the password (link "up", not "dormant"). Firmware: the 15-minute clean-up is armed before the services are stopped, so a killed or refused upload brings them back too, and again on "flash", so it cannot delete the image during the install. | B16, B17, B19 |
+| `mfi-tools/files/index.html` | "Scan failed" also when the strip could not scan; the scan text no longer says 20 seconds. | C11 |
+| `package/system/mtd/src/jffs2.c` | Comment only: boards with 64 kB erase blocks are affected too, for files over 64 kB. | F8 |
+
+Not changed: mfi-netmgr still does not take the scan lock (it would close the last short races with the web
+page's scan), and restoring a backup from before the fifth round brings back the 60 s script limit (B18).
+
 ## Behaviour after the fixes
 
 - `GET` status: answered from RAM in about 40 ms, no hardware access.

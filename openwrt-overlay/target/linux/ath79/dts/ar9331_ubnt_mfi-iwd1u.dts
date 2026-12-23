@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+ * Ubiquiti mFi In-Wall Dimmer (IWD1U / mFi-LD 0xe671)
+ * Microchip PIC18F25K22 MCU on bit-banged I2C bus (SDA=GPIO18, SCL=GPIO19, addr 0x13)
+ * Handles dimmer TRIAC/PWM level, latching switch relay, power metering, and LEDs.
+ */
+
+#include "ar9331_ubnt_mfi.dtsi"
+
+/ {
+	compatible = "ubnt,mfi-iwd1u", "ubnt,mfi", "qca,ar9331";
+	model = "Ubiquiti mFi In-Wall Dimmer (IWD1U)";
+
+	keys {
+		compatible = "gpio-keys";
+
+		reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&gpio 12 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+	};
+
+	i2c_iwd: i2c-gpio {
+		compatible = "i2c-gpio";
+		sda-gpios = <&gpio 18 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&gpio 19 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		i2c-gpio,delay-us = <5>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		pic_dimmer@13 {
+			compatible = "ubnt,mfi-pic18f25k22";
+			reg = <0x13>;
+			reset-gpios = <&gpio 20 GPIO_ACTIVE_LOW>;
+		};
+	};
+};

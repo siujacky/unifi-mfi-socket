@@ -1,0 +1,32 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Notify mfi-netmgr parent PID immediately when lan or wwan obtains/loses an IPv4 address.
+
+case "$INTERFACE" in
+	lan|wwan)
+		case "$ACTION" in
+			ifup|ifupdate|ifdown)
+				if [ -r /var/run/mfi-netmgr.pid ]; then
+					NM_PID="$(cat /var/run/mfi-netmgr.pid 2>/dev/null)"
+					[ -n "$NM_PID" ] && kill -USR1 "$NM_PID" >/dev/null 2>&1 || true
+				fi
+				;;
+		esac
+		;;
+esac
+
+# Ask the DHCP server for the same LAN address after a restart. Without this the strip sends a bare
+# "discover" on every boot and some routers answer with a new address each time, so the page and the
+# controller lose the device. The last address is kept as DHCP option 50 and written only when it changes.
+if [ "$INTERFACE" = "lan" ] && [ "$ACTION" = "ifup" ] && [ "$(uci -q get network.lan.proto)" = "dhcp" ]; then
+	. /lib/functions/network.sh
+	network_flush_cache
+	if network_get_ipaddr MFI_IP lan && [ -n "$MFI_IP" ] && [ "$MFI_IP" != "10.10.10.10" ]; then
+		MFI_OPT="0x32:$(printf '%02x%02x%02x%02x' $(echo "$MFI_IP" | tr '.' ' '))"
+		if [ "$(uci -q get network.lan.sendopts)" != "$MFI_OPT" ]; then
+			uci -q delete network.lan.sendopts
+			uci -q add_list network.lan.sendopts="$MFI_OPT"
+			uci -q commit network
+		fi
+	fi
+fi

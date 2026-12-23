@@ -1,0 +1,36 @@
+From: OpenWrt mFi GPL Port <mfi-gpl@openwrt.org>
+Subject: [PATCH] ath79: disable bootloader-armed hardware watchdog on boot
+
+Some vendor U-Boot builds (such as Ubiquiti mFi U-Boot m1.2.7.82 on AR9330)
+arm the AR71xx/AR933x hardware watchdog (WDOG_CTRL = FULL_CHIP_RESET, ~2s)
+immediately before jumping into the Linux kernel. Because ath79_wdt does not
+disable or service an already-running watchdog during boot, the SoC resets
+before userspace (procd) can open /dev/watchdog.
+
+Disable any bootloader-armed watchdog early in plat_mem_setup() and in
+ath79_wdt_probe() after capturing WDOG_CTRL_LAST_RESET for boot_status.
+
+Signed-off-by: OpenWrt mFi GPL Port <mfi-gpl@openwrt.org>
+---
+--- a/arch/mips/ath79/setup.c
++++ b/arch/mips/ath79/setup.c
+@@ -225,6 +225,9 @@ void __init plat_mem_setup(void)
+ 
+ 	ath79_reset_base = ioremap(AR71XX_RESET_BASE,
+ 					   AR71XX_RESET_SIZE);
++	/* Disable any hardware watchdog left armed by bootloader */
++	ath79_reset_wr(AR71XX_RESET_REG_WDOG_CTRL, 0);
++	ath79_reset_rr(AR71XX_RESET_REG_WDOG_CTRL);
+ 	ath79_pll_base = ioremap(AR71XX_PLL_BASE,
+ 					 AR71XX_PLL_SIZE);
+ 	ath79_detect_sys_type();
+--- a/drivers/watchdog/ath79_wdt.c
++++ b/drivers/watchdog/ath79_wdt.c
+@@ -275,6 +275,7 @@ static int ath79_wdt_probe(struct platfo
+ 	ctrl = ath79_wdt_rr(WDOG_REG_CTRL);
+ 	boot_status = (ctrl & WDOG_CTRL_LAST_RESET) ? WDIOF_CARDRESET : 0;
+ 
++	ath79_wdt_disable();
+ 	err = misc_register(&ath79_wdt_miscdev);
+ 	if (err) {
+ 		dev_err(&pdev->dev,

@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+ * Ubiquiti mFi In-Wall Outlet (IWO2U 0xe662)
+ * 2 latching-relay outlets with Prolific PL7223 meters on SPI0:
+ *   Outlet 1 CS = GPIO 18 (active low), Outlet 2 CS = GPIO 19 (active low)
+ */
+
+#include "ar9331_ubnt_mfi.dtsi"
+
+/ {
+	compatible = "ubnt,mfi-iwo2u", "ubnt,mfi", "qca,ar9331";
+	model = "Ubiquiti mFi In-Wall Outlet (IWO2U)";
+
+	aliases {
+		led-boot = &led_status_blue;
+		led-failsafe = &led_status_orange;
+		led-running = &led_status_blue;
+		led-upgrade = &led_status_orange;
+	};
+
+	keys {
+		compatible = "gpio-keys";
+
+		reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&gpio 12 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_status_blue: blue {
+			function = LED_FUNCTION_STATUS;
+			color = <LED_COLOR_ID_BLUE>;
+			gpios = <&gpio 26 GPIO_ACTIVE_HIGH>;
+		};
+
+		led_status_orange: orange {
+			function = LED_FUNCTION_STATUS;
+			color = <LED_COLOR_ID_AMBER>;
+			gpios = <&gpio 27 GPIO_ACTIVE_HIGH>;
+		};
+	};
+};
+
+&spi {
+	cs-gpios = <0>, <&gpio 18 GPIO_ACTIVE_LOW>, <&gpio 19 GPIO_ACTIVE_LOW>;
+
+	pl7223@1 {
+		compatible = "ubnt,mfi-pl7223";
+		reg = <1>;
+		spi-max-frequency = <100000>;
+		ubnt,outlet-index = <1>;
+		ubnt,num-outlets = <1>;
+		ubnt,outlet-map = <1>;
+		ubnt,latching-relay;
+		reset-enable-gpios = <&gpio 20 GPIO_ACTIVE_LOW>;
+	};
+
+	pl7223@2 {
+		compatible = "ubnt,mfi-pl7223";
+		reg = <2>;
+		spi-max-frequency = <100000>;
+		ubnt,outlet-index = <2>;
+		ubnt,num-outlets = <1>;
+		ubnt,outlet-map = <1>;
+		ubnt,latching-relay;
+		reset-enable-gpios = <&gpio 21 GPIO_ACTIVE_LOW>;
+	};
+};

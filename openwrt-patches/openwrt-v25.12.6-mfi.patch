@@ -1,0 +1,162 @@
+diff --git c/package/system/mtd/src/jffs2.c w/package/system/mtd/src/jffs2.c
+index cdf9cc1..359b061 100644
+--- c/package/system/mtd/src/jffs2.c
++++ w/package/system/mtd/src/jffs2.c
+@@ -160,6 +160,8 @@ static int add_dir(const char *name, int parent)
+ 	return inode;
+ }
+ 
++#define JFFS2_PAGE_BYTES 4096
++
+ static void add_file(const char *name, int parent)
+ {
+ 	int inode, f_offset = 0, fd;
+@@ -215,6 +217,20 @@ static void add_file(const char *name, int parent)
+ 		if (len > sizeof(wbuf))
+ 			len = sizeof(wbuf);
+ 
++		/*
++		 * Keep every data node inside one 4 KiB page. When the kernel
++		 * garbage-collects a data node that crosses a page boundary it
++		 * takes it for a hole and replaces it with zeroes
++		 * (jffs2_garbage_collect_live). Otherwise nodes are cut where
++		 * the erase block runs out: with 4 KiB erase blocks most nodes
++		 * after the first one of a file cross a page, with 64 KiB erase
++		 * blocks the nodes past the first 64 KiB of a file do. The saved
++		 * configuration was sometimes blanked before the first boot could
++		 * unpack it.
++		 */
++		if (len > JFFS2_PAGE_BYTES - (f_offset % JFFS2_PAGE_BYTES))
++			len = JFFS2_PAGE_BYTES - (f_offset % JFFS2_PAGE_BYTES);
++
+ 		len = read(fd, wbuf, len);
+ 		if (len <= 0)
+ 			break;
+diff --git c/target/linux/ath79/image/common-ubnt.mk w/target/linux/ath79/image/common-ubnt.mk
+index 6dd5ae1..8e0490e 100644
+--- c/target/linux/ath79/image/common-ubnt.mk
++++ w/target/linux/ath79/image/common-ubnt.mk
+@@ -147,3 +147,28 @@ define Device/ubnt-acb
+   UBNT_TYPE := ACB
+   UBNT_VERSION := 2.5.0
+ endef
++
++# The mFi flash is driven with 4 kB erase blocks (ath79/tiny), so rootfs_data starts on the first 4 kB
++# boundary after the squashfs. The jffs2 marker must sit exactly there: with the default 64 kB padding
++# the marker lands later, "sysupgrade" (keep settings) stores the settings where the next boot never
++# looks, and every upgrade silently resets the device.
++define Build/pad-rootfs-4k
++	$(STAGING_DIR_HOST)/bin/padjffs2 $@ 4 8 16 64
++endef
++
++define Device/ubnt-mfi
++  $(Device/ubnt)
++  SOC := ar9331
++  DEVICE_PACKAGES := mfi-tools uhttpd
++  IMAGE_SIZE := 7552k
++  UBNT_BOARD := XM
++  UBNT_CHIP := ar933x
++  UBNT_TYPE := MF
++  UBNT_VERSION := 2.1.11
++  UBNT_REVISION := 9999.$(VERSION_DIST)-$(REVISION)
++  KERNEL := kernel-bin | append-dtb | relocate-kernel | lzma | uImage lzma
++  IMAGE/sysupgrade.bin := append-kernel | pad-to $$$$(BLOCKSIZE) | \
++	append-rootfs | pad-rootfs-4k | check-size | append-metadata
++  IMAGE/factory.bin := append-kernel | pad-to $$$$(BLOCKSIZE) | \
++	append-rootfs | pad-rootfs-4k | check-size | mkubntimage-split
++endef
+diff --git c/target/linux/ath79/image/tiny-ubnt.mk w/target/linux/ath79/image/tiny-ubnt.mk
+index 77940ed..e4ebc28 100644
+--- c/target/linux/ath79/image/tiny-ubnt.mk
++++ w/target/linux/ath79/image/tiny-ubnt.mk
+@@ -70,3 +70,67 @@ define Device/ubnt_nanostation-loco-m
+   DEFAULT := n
+ endef
+ TARGET_DEVICES += ubnt_nanostation-loco-m
++
++define Device/ubnt_mpower-mini
++  $(Device/ubnt-mfi)
++  DEVICE_MODEL := mFi mPower Mini
++  DEVICE_VARIANT := P1U/P1E
++  DEVICE_PACKAGES += kmod-mfi-power
++endef
++TARGET_DEVICES += ubnt_mpower-mini
++
++define Device/ubnt_mpower
++  $(Device/ubnt-mfi)
++  DEVICE_MODEL := mFi mPower
++  DEVICE_VARIANT := P3U/P3E
++  DEVICE_PACKAGES += kmod-mfi-power
++endef
++TARGET_DEVICES += ubnt_mpower
++
++define Device/ubnt_mpower-pro-eu
++  $(Device/ubnt-mfi)
++  DEVICE_MODEL := mFi mPower Pro
++  DEVICE_VARIANT := EU (P6E)
++  DEVICE_PACKAGES += kmod-mfi-power
++endef
++TARGET_DEVICES += ubnt_mpower-pro-eu
++
++define Device/ubnt_mpower-pro
++  $(Device/ubnt-mfi)
++  DEVICE_MODEL := mFi mPower Pro
++  DEVICE_VARIANT := US (P8U)
++  DEVICE_PACKAGES += kmod-mfi-power
++endef
++TARGET_DEVICES += ubnt_mpower-pro
++
++define Device/ubnt_mfi-iwo2u
++  $(Device/ubnt-mfi)
++  DEVICE_MODEL := mFi In-Wall Outlet
++  DEVICE_VARIANT := IWO2U
++  DEVICE_PACKAGES += kmod-mfi-power
++endef
++TARGET_DEVICES += ubnt_mfi-iwo2u
++
++define Device/ubnt_mfi-iwd1u
++  $(Device/ubnt-mfi)
++  DEVICE_MODEL := mFi In-Wall Dimmer
++  DEVICE_VARIANT := IWD1U
++  DEVICE_PACKAGES += kmod-i2c-gpio kmod-mfi-power
++endef
++TARGET_DEVICES += ubnt_mfi-iwd1u
++
++define Device/ubnt_mport
++  $(Device/ubnt-mfi)
++  DEVICE_MODEL := mFi mPort
++  DEVICE_VARIANT := M2M
++  DEVICE_PACKAGES += kmod-i2c-gpio kmod-mfi-analog kmod-mfi-gpio
++endef
++TARGET_DEVICES += ubnt_mport
++
++define Device/ubnt_mport-serial
++  $(Device/ubnt-mfi)
++  DEVICE_MODEL := mFi mPort Serial
++  DEVICE_VARIANT := M2S
++  DEVICE_PACKAGES += kmod-mfi-gpio
++endef
++TARGET_DEVICES += ubnt_mport-serial
+diff --git c/target/linux/ath79/tiny/base-files/etc/board.d/02_network w/target/linux/ath79/tiny/base-files/etc/board.d/02_network
+index 414a36f..f82149f 100644
+--- c/target/linux/ath79/tiny/base-files/etc/board.d/02_network
++++ w/target/linux/ath79/tiny/base-files/etc/board.d/02_network
+@@ -46,6 +46,18 @@ ath79_setup_interfaces()
+ 	ubnt,nanostation-loco-m)
+ 		ucidef_set_interface_lan "eth0"
+ 		;;
++	ubnt,mpower-mini|\
++	ubnt,mpower|\
++	ubnt,mpower-pro-eu|\
++	ubnt,mpower-pro|\
++	ubnt,mfi-iwo2u|\
++	ubnt,mfi-iwd1u|\
++	ubnt,mport|\
++	ubnt,mport-serial)
++		ucidef_set_interface_lan "eth0 eth1"
++		ucidef_add_switch "switch0" \
++			"0u@eth0" "1:lan" "2:lan" "3:lan" "4:lan"
++		;;
+ 	dlink,dir-615-e4|\
+ 	netgear,wnr1000-v2|\
+ 	netgear,wnr2000-v3|\

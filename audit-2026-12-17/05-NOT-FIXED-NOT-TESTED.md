@@ -1,5 +1,25 @@
 # 5. What is still open, and what was not tested
 
+## The strip is off the network (since 14:28 on 2026-12-18)
+
+The install of the image with the latest fixes was accepted and the strip never answered again (F9).
+What to do at the strip:
+
+1. Unplug it, wait 5 seconds, plug it in. Give it 3 minutes. It should answer at `http://mfi-dc0a3f.local/`.
+2. If it does not, use TFTP recovery: PC on the cable with an address in `192.168.1.x`; unplug the strip,
+   hold reset while plugging it in and keep holding 10-15 s; then, in this folder, run
+   `python3 tftp_flash.py firmware/openwrt-ath79-tiny-ubnt_mpower-pro-squashfs-factory.bin --send`
+   (without `--send` the script only checks the file; recovery mode does not answer ping). This is the
+   10:42 build, the last image that ran on the strip and is still on disk (checksum in `firmware/SHA256SUMS`,
+   same file as in `release/`). It does not have the fixes of 2026-12-18 afternoon. Do not use the 14:23
+   build in `openwrt/bin/targets/` for this: its install is the one that did not come back, its `/sbin/mtd`
+   is the changed writer that wrote that install, and the next build there overwrites it.
+3. Restore the settings in the System tab from `backup/strip-before-install-2026-12-18-1430.tar.gz`
+   (Wi-Fi, UniFi adoption, names, SSH key).
+
+Until the strip is back, these are **not verified on the device**: the F8 fix, the B19 fix, the whole
+14:23 build as an installed system, and the code-review changes of 2026-12-19 (`02-FIXES.md`, sixth round). The backup files contain the Wi-Fi password; keep the folder private.
+
 ## Needs the owner
 
 1. **Energy in UniFi (D5).** The controller has adopted the strip as model `USPPDUP`. Please look at its
@@ -7,16 +27,15 @@
    If the page is unusable, set the model back to `UP6` in the web page and "Outlet 8 in UniFi" to 7
    (the earlier choice), then Forget and Adopt again.
    Note: after adoption the controller switched our outlets 1 and 3 on. No load was measured on them.
-2. **Wi-Fi.** The flash erased the saved Wi-Fi. Enter it again in the web page (Network tab).
+2. **Wi-Fi.** Done by the owner on 2026-12-18; it is in the two backups of that day.
 3. **Passwords (A5).** Set a root password and switch on the web login.
 4. **`release/` (F6).** Done: it holds the final build; the old set is in `backup/release-12h02/` if you want it back.
 5. **Two tools on one tree (F4).** Put the project under git and let only one session build and flash.
 
-## Wi-Fi must be entered once more
+## Wi-Fi
 
-The Wi-Fi saved on 2026-12-18 was tested (connected, stable, setup network off) and then lost by the faulty
-"keep settings" install (F7, now fixed). No backup contains it, and this audit does not type passwords.
-Enter it again in the Network tab; it will now survive installs.
+Entered by the owner on 2026-12-18 and tested (connected, set-up network off). An install with "keep settings"
+then lost it again (F8); it was put back from a backup, not typed by this audit.
 
 ## Needs a look in UniFi (third round)
 
@@ -81,6 +100,10 @@ Enter it again in the Network tab; it will now survive installs.
   saved -> off" and "Wi-Fi saved -> off". The other cases ran on the PC with stubbed commands.
 
 ## Mistakes made during the audit
+
+- **I installed the F8 fix on the strip before testing the changed writer on the PC.** The PC test was done
+  afterwards and passed, but the order was wrong, and the strip did not return from that install (F9).
+- **I called F7 "proven" after one good install.** "Keep settings" fails by timing; one success proved nothing.
 
 - **My first `deploy.sh` run changed network settings on the strip.** It executed the repository's
   `99-mfi-defaults`, which the other tool had just rewritten, so `network`, `dhcp`, `firewall` and

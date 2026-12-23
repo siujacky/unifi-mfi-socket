@@ -5,6 +5,13 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export PATH="${ROOT_DIR}/.local-bin:${PATH}"
+
+if [ ! -d "${ROOT_DIR}/openwrt" ]; then
+	git clone --depth 1 --branch v25.12.6 https://github.com/openwrt/openwrt.git "${ROOT_DIR}/openwrt"
+	cp -a "${ROOT_DIR}/openwrt-overlay/." "${ROOT_DIR}/openwrt/"
+	git -C "${ROOT_DIR}/openwrt" apply "${ROOT_DIR}/openwrt-patches/openwrt-v25.12.6-mfi.patch"
+fi
+
 cd "${ROOT_DIR}/openwrt"
 
 cat > .config << 'EOF'

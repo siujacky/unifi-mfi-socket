@@ -29,3 +29,39 @@
 [PASS] T71 Status recovers when the daemon returns
 
 29/29 passed
+
+==================================================================
+Rerun on the final installed image (build of 2026-12-18 10:42), strip at 192.168.14.165, 2026-12-18 10:59:03
+[PASS] T01 /mfi/sensors.cgi runs the API instead of serving its source  -- b'{"status":"success","stale":false,"age_m'
+[PASS] T02 GET status is valid JSON with 1+ sensors
+[PASS] T03 POST without CSRF header is refused with HTTP 403  -- HTTP 403
+[PASS] T04 Cross-origin POST is refused with HTTP 403  -- HTTP 403
+[PASS] T10 API reads cause no SPI traffic  -- idle 17 msg/s, under load 15 msg/s, -0.4 extra SPI msg per GET
+[PASS] T20 POST ?outlet=9&state=on is rejected  -- HTTP 400 ok=False
+[PASS] T21 POST ?outlet=8&state=banana is rejected  -- HTTP 400 ok=False
+[PASS] T22 POST ?outlet=8&lock=banana is rejected  -- HTTP 400 ok=False
+[PASS] T23 POST ?outlet=8&dimmer=500 is rejected  -- HTTP 400 ok=False
+[PASS] T24 POST ?outlet=8&dimmer=50&mode=dimmer is rejected  -- HTTP 404 ok=False
+[PASS] T25 POST ?mport_output=output11&volts=12 is rejected  -- HTTP 404 ok=False
+[PASS] T26 POST ?serial=RS485 is rejected  -- HTTP 404 ok=False
+[PASS] T27 POST ?nonsense=1 is rejected  -- HTTP 400 ok=False
+[PASS] T28 POST ?sched_action=explode is rejected  -- HTTP 400 ok=False
+[PASS] T29 POST ?wd_save=1&enabled=0&target=1.1.1.1&outlet=1&interval=99999999&max_fails=3&cooldown=300 is rejected  -- HTTP 400 ok=False
+[PASS] T30 Power-cycling an outlet that is OFF reports an error  -- HTTP 409
+[PASS] T31 A locked OFF outlet cannot be switched ON (over-current latch)  -- relay now 0, HTTP 409
+[PASS] T32 Switching a locked outlet reports an error  -- HTTP 409
+[PASS] T33 GET right after a switch returns the new state  -- 0/12 reads were stale
+[PASS] T34 Median switch latency is under 250 ms  -- median 52 ms, max 157 ms
+[PASS] T40 8 concurrent renames are all saved  -- 8/8 kept
+[PASS] T41 Monthly energy keeps full precision  -- 12345.678
+[PASS] T50 Meter signature lists every outlet  -- ...x13100301 dsp=0x13100702
+[PASS] T51 Saving system settings unchanged keeps the NTP server list  -- 4 -> 4 servers
+[PASS] T60 Schedule can be added and listed
+[PASS] T61 Schedule can be paused
+[PASS] T62 Schedule can be deleted
+[PASS] T70 Status is flagged stale when the polling daemon is dead  -- HTTP 200 status=stale stale=True
+[PASS] T71 Status recovers when the daemon returns
+
+29/29 passed
+exit=0
+NOTE: the API suite leaves its test outlet (8) switched off; it was switched on again afterwards (all eight on, no lock).

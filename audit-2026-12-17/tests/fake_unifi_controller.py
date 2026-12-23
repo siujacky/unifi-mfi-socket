@@ -62,9 +62,10 @@ try:
         full = j["outlet_table"]; t = [o for o in full if 5 <= o["index"] <= 12]; rest = [o for o in full if not 5 <= o["index"] <= 12]
         check("PDU: all 20 outlets are listed in order; ours are 5..12 with capability 3 and no has_* flags",
               [o["index"] for o in full] == list(range(1, 21)) and all(o["outlet_caps"] == 3 and "has_relay" not in o for o in t))
-        check("PDU: outlets this strip does not have (USB 1-4, AC 13-20) are reported switched off",
-              len(rest) == 12 and all(o["relay_state"] is False for o in rest) and all(o["outlet_caps"] == 1 and "outlet_power" not in o for o in rest[:4])
-              and all(o["outlet_caps"] == 3 and o["outlet_power"] == "0.00" for o in rest[4:]), json.dumps(rest[0]) + " ... " + json.dumps(rest[-1]))
+        check("PDU: outlets this strip does not have (USB 1-4, AC 13-20) are disabled and reported off",
+              len(rest) == 12 and all(o["relay_state"] is False and o["outlet_caps"] == 0 for o in rest)
+              and all("outlet_power" not in o for o in rest[:4])
+              and all(o["outlet_power"] == "0.00" for o in rest[4:]), json.dumps(rest[0]) + " ... " + json.dumps(rest[-1]))
         check("PDU: every outlet carries voltage, current, power and power factor",
               all(all(k in o for k in ("outlet_voltage", "outlet_current", "outlet_power", "outlet_power_factor")) for o in t), json.dumps(t[7]))
         check("PDU: sends the switch tables a PDU sends, no radio tables",
